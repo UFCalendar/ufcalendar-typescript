@@ -116,7 +116,7 @@ export interface paths {
         };
         /**
          * List launch orgs with capability flags
-         * @description Each org carries flags (`stats`, `rounds`, `rankings`, `broadcasts`, `predictions`, `scorecards`, `odds`) so clients discover coverage programmatically — plus `sport` (`mma`, `bare-knuckle-boxing`) and `country_code` (ISO-2). Staged orgs (ONE, KSW, ACA) appear the day they clear the reliability bar. RIZIN publishes no official board, so its `rankings` flag is false. `scorecards` is true for UFC, PFL, OKTAGON and RIZIN; no commission covers bare-knuckle, so BKFC is false.
+         * @description Each org carries flags (`stats`, `rounds`, `rankings`, `broadcasts`, `predictions`, `scorecards`, `odds`) so clients discover coverage programmatically — plus `sport` (`mma`, `bare-knuckle-boxing`) and `country_code` (ISO-2). Staged orgs (ONE, ACA) appear the day they clear the reliability bar. RIZIN publishes no official board, so its `rankings` flag is false. `scorecards` is true for UFC, PFL, OKTAGON, RIZIN and KSW; no commission covers bare-knuckle, so BKFC is false.
          */
         get: {
             parameters: {
@@ -170,7 +170,7 @@ export interface paths {
                          *         }
                          *       ],
                          *       "meta": {
-                         *         "note": "Staged orgs (ONE, KSW, ACA) appear here the day they clear the reliability bar."
+                         *         "note": "Staged orgs (ONE, ACA) appear here the day they clear the reliability bar."
                          *       }
                          *     }
                          */
@@ -361,7 +361,7 @@ export interface paths {
                 header?: never;
                 path: {
                     /** @description Launch org slug. */
-                    slug: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    slug: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Division slug. */
                     division: "strawweight" | "flyweight" | "bantamweight" | "featherweight" | "lightweight" | "welterweight" | "super-welterweight" | "middleweight" | "light-heavyweight" | "cruiserweight" | "heavyweight" | "super-heavyweight" | "womens-strawweight" | "womens-flyweight" | "womens-bantamweight" | "womens-featherweight" | "atomweight" | "ironweight";
                 };
@@ -565,8 +565,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Filter on lifecycle status; `postponed` is accepted (2026-09-24). `upcoming` = everything not yet over (announced, scheduled or live), soonest first. `scheduled` = not started yet (`announced` or `scheduled`; upcoming cards are almost always stored as `announced`). */
                     status?: components["schemas"]["EventStatusFilter"];
                     /** @description First UTC calendar day, inclusive `YYYY-MM-DD`, matched against the event's `starts_at` (first bell, UTC) — not the venue's local date. Must be a real calendar day. */
@@ -1762,8 +1762,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Only changes observed at or after this point: `YYYY-MM-DD` (UTC midnight) or an ISO-8601 datetime. Default: 90 days ago. */
                     since?: string;
                     /** @description Narrow to one change kind. */
@@ -1938,8 +1938,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description `true` = title bouts only. */
                     title_only?: boolean;
                     /** @description `ko` = KO/TKO, `sub` = submission, `dec` = any decision, `finish` = KO/TKO or submission, `any` (default) = no method filter. */
@@ -2643,7 +2643,7 @@ export interface paths {
         };
         /**
          * Judges' scorecards for a bout
-         * @description The official athletic-commission record: every judge, their score for each round, their card total, the decision type and any point deductions. UFC back to 1995, PFL to 2018, OKTAGON to 2025, RIZIN 2019–2022 and from March 2026 (Japan has no athletic commission — the record is the one published by the officials body that judges RIZIN; before March 2026 RIZIN judged each fight as a whole, so those cards carry each judge's total for the fight and no rounds, and 2023–2025 was not published). UFC cards are cross-checked against the official scorecards ufc.com publishes (Dana White's Contender Series and Road to UFC included, from March 2022), which also fill bouts the commission record does not cover. `source` says who published the cards: `commission-record`, `ufc-official-cards`, or a promotion's own slug (`oktagon-official`, `pfl-official`, `aca-official`). The panel is assembled judge by judge: when one record is missing a judge another record holds, that judge's card is filled from it, and `source` names the publisher of most of the panel.
+         * @description The official athletic-commission record: every judge, their score for each round, their card total, the decision type and any point deductions. UFC back to 1995, PFL to 2018, OKTAGON to 2025, RIZIN 2019–2022 and from March 2026 (Japan has no athletic commission — the record is the one published by the officials body that judges RIZIN; before March 2026 RIZIN judged each fight as a whole, so those cards carry each judge's total for the fight and no rounds, and 2023–2025 was not published), KSW from 2012 (the Polish judges' published cards, usually within two days of the card). UFC cards are cross-checked against the official scorecards ufc.com publishes (Dana White's Contender Series and Road to UFC included, from March 2022), which also fill bouts the commission record does not cover. `source` says who published the cards: `commission-record`, `ufc-official-cards`, or a promotion's own slug (`oktagon-official`, `pfl-official`, `aca-official`). The panel is assembled judge by judge: when one record is missing a judge another record holds, that judge's card is filled from it, and `source` names the publisher of most of the panel.
          *
          *     `total_a`/`total_b` and every round are oriented to the bout's `fighter_a_id`/`fighter_b_id`, which are repeated on the payload so you never have to fetch the fight to read a card. `winner_fighter_id` is who THAT judge gave it to.
          *
@@ -4156,8 +4156,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description First UTC calendar day, inclusive `YYYY-MM-DD`, matched against the event's `starts_at` (first bell, UTC) — not the venue's local date. Must be a real calendar day. */
                     from?: string;
                     /** @description Last UTC calendar day, inclusive `YYYY-MM-DD`, matched against `starts_at` (UTC). An evening card in the Americas starts after midnight UTC, so it falls on the next UTC day: a Saturday-night Las Vegas card needs `to=` the Sunday. Must be a real calendar day. */
@@ -4438,8 +4438,8 @@ export interface paths {
                 query?: {
                     /** @description Name substring, case-insensitive. */
                     q?: string;
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Only judges with at least this many scored fights. */
                     min_fights?: number;
                     /** @description Opaque cursor from `meta.pagination.next_cursor`. */
@@ -4901,8 +4901,8 @@ export interface paths {
                 query?: {
                     /** @description Name fragment, accent- and spacing-insensitive. */
                     q?: string;
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Opaque cursor from `meta.pagination.next_cursor`. */
                     cursor?: string;
                     limit?: number;
@@ -5411,8 +5411,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                 };
                 header?: never;
                 path?: never;
@@ -5584,8 +5584,8 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description ISO-2 code (`US`, `GE`) or country name; matches either nationality. */
                     country?: string;
                     /** @description Roster status as published by the promotion. Needs `org` set to a promotion that publishes its roster (`ufc`; see `capabilities.roster` on `/v1/orgs`). */
@@ -7593,8 +7593,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Staged orgs 400 until promoted. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Division slug as the boards carry it (`lightweight`, `womens-strawweight`, BKFC `cruiserweight`, …) or its display form. A division with a vacant title returns an empty list; one no board in scope carries 400s `invalid_division` listing the available ones. */
                     division?: string;
                 };
@@ -7749,7 +7749,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    org: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    org: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                 };
                 cookie?: never;
             };
@@ -8217,7 +8217,7 @@ export interface paths {
         };
         /**
          * Matchmaker board
-         * @description UFCalendar's matchmaker for one MMA promotion (`ufc`, `pfl`, `oktagon`, `rizin`; `bkfc` 400s `unsupported_org` — the engine runs on the Power Index, which rates MMA only). Every candidate pair inside a division is scored 0–100 for rank proximity, momentum, competitiveness, readiness and story (rematches, trilogy deciders, eliminators): the promotion's official ladder where one exists plus the strongest active unranked Power Index fighters. A promotion with no official ladder (`rizin`) draws only on its current roster — fighters whose latest bout in the promotion is within 450 days — and its pairs are weighted by what each fighter has done there (title fights, wins, career pedigree), so a former champion is not paired with a two-fight prospect. UFC and RIZIN pairs are scored by UFCalendar's booking model (a ranker trained on every realized UFC booking, which also beat the heuristic on RIZIN's own bookings), weighted by the stakes term; other promotions use the fitted heuristic. Fighters already booked leave the board, pairs already booked are excluded, and one fighter appears in at most two slips per division.
+         * @description UFCalendar's matchmaker for one MMA promotion (`ufc`, `pfl`, `oktagon`, `rizin`, `ksw`; `bkfc` 400s `unsupported_org` — the engine runs on the Power Index, which rates MMA only). Every candidate pair inside a division is scored 0–100 for rank proximity, momentum, competitiveness, readiness and story (rematches, trilogy deciders, eliminators): the promotion's official ladder where one exists plus the strongest active unranked Power Index fighters. A promotion with no official ladder (`rizin`) draws only on its current roster — fighters whose latest bout in the promotion is within 450 days — and its pairs are weighted by what each fighter has done there (title fights, wins, career pedigree), so a former champion is not paired with a two-fight prospect. UFC and RIZIN pairs are scored by UFCalendar's booking model (a ranker trained on every realized UFC booking, which also beat the heuristic on RIZIN's own bookings), weighted by the stakes term; other promotions use the fitted heuristic. Fighters already booked leave the board, pairs already booked are excluded, and one fighter appears in at most two slips per division.
          *
          *     Without `division` the list is the cross-division top board (at most two slips per division); with it, that division's best pairs. `meta.divisions` lists the promotion's divisions (an unknown one 400s `invalid_division`), `meta.rankings_date` the ladder snapshot used (null when the promotion has no current ladder). Each slip: `key` (`lo-hi` fighter ids), `a` (red corner — the better-credentialed side) and `b` with `rank` (0 = champion, null = unranked), `power_index`, `streak` (signed: +3 = three straight wins) and `booked`; `score`; `win_probability_a` from the two Power Index ratings; `tags` (`title`, `eliminator`, `coinFlip`, `bothStreaking`, `finishers`, `trilogyDecider`, `unfinishedBusiness`, `rematch`, `unrankedGem`, `bounceBack`, `steppingUp`, `bothDue`, `booked`).
          *
@@ -8232,7 +8232,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    org: "ufc" | "pfl" | "oktagon" | "rizin";
+                    org: "ufc" | "pfl" | "oktagon" | "rizin" | "ksw";
                 };
                 cookie?: never;
             };
@@ -8574,8 +8574,8 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description Launch org slug (required): `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. */
-                    org: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug (required): `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. */
+                    org: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description Board metric slug. */
                     metric: "total_fights" | "wins" | "decision_wins" | "title_fight_wins" | "bonuses" | "finishes" | "win_streak" | "total_fight_seconds" | "avg_fight_seconds_short" | "avg_fight_seconds_long" | "control_time_sec" | "control_time_pct" | "sig_strikes_landed" | "total_strikes_landed" | "slpm" | "sapm" | "striking_differential" | "sig_strike_accuracy" | "sig_strike_defense" | "knockdowns" | "knockdowns_per_15" | "knockouts" | "takedowns_landed" | "td_avg" | "takedown_accuracy" | "takedown_defense" | "submission_attempts" | "sub_avg_per_15" | "submissions" | "fastest_finish" | "fastest_knockout" | "fastest_submission" | "longest_fight_seconds" | "most_sig_strikes_fight" | "most_takedowns_fight" | "most_knockdowns_fight" | "longest_control_fight" | "most_sig_strikes_round" | "most_takedowns_round" | "most_knockdowns_round" | "fouls_committed" | "eye_pokes_committed" | "low_blows_committed" | "fouls_drawn" | "fouls_per_15" | "most_fouls_fight" | "longest_foul_stoppage_fight" | "most_fouls_event" | "most_finishes_event" | "most_knockouts_event" | "shortest_card_seconds" | "finish_rate" | "ko_rate" | "sub_rate" | "decision_rate" | "avg_fight_seconds" | "fouls_per_15_division";
                     /** @description One weight class. */
@@ -8756,8 +8756,8 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description Launch org slug (required): `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. */
-                    org: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug (required): `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. */
+                    org: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                     /** @description One weight class. */
                     division?: "strawweight" | "flyweight" | "bantamweight" | "featherweight" | "lightweight" | "welterweight" | "super-welterweight" | "middleweight" | "light-heavyweight" | "cruiserweight" | "heavyweight" | "super-heavyweight" | "womens-strawweight" | "womens-flyweight" | "womens-bantamweight" | "womens-featherweight" | "atomweight" | "ironweight";
                     population?: "all" | "active";
@@ -8948,8 +8948,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`. Omit for every covered promotion together. */
-                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin";
+                    /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Omit for every covered promotion together. */
+                    org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
                 };
                 header?: never;
                 path: {
@@ -10291,7 +10291,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    /** @description `ufc`, `pfl`, `oktagon`, `bkfc` or `rizin`; append `-sections` or `-fights` for the per-section or per-bout shape (e.g. `ufc-fights.ics`) */
+                    /** @description `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`; append `-sections` or `-fights` for the per-section or per-bout shape (e.g. `ufc-fights.ics`) */
                     org: string;
                 };
                 cookie?: never;
@@ -11060,7 +11060,7 @@ export interface components {
             short_title: string | null;
             /** @description `UFC 320`, `DWCS 93`, … null for un-numbered cards. */
             numbering: string | null;
-            /** @description Org slug (`ufc`, `pfl`, `oktagon`, `bkfc`, `rizin`). */
+            /** @description Org slug (`ufc`, `pfl`, `oktagon`, `bkfc`, `rizin`, `ksw`). */
             org: string;
             sport: components["schemas"]["Sport"];
             /**
@@ -11135,7 +11135,7 @@ export interface components {
             short_title: string | null;
             /** @description `UFC 320`, `DWCS 93`, … null for un-numbered cards. */
             numbering: string | null;
-            /** @description Org slug (`ufc`, `pfl`, `oktagon`, `bkfc`, `rizin`). */
+            /** @description Org slug (`ufc`, `pfl`, `oktagon`, `bkfc`, `rizin`, `ksw`). */
             org: string;
             sport: components["schemas"]["Sport"];
             /**
