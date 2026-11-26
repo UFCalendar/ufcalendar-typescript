@@ -1,7 +1,7 @@
 {
   "name": "@ufcalendar/sdk",
-  "version": "0.11.2",
-  "description": "MMA Fight Data API client for TypeScript — UFC, PFL, OKTAGON, BKFC, RIZIN, KSW events, fight stats, results, rankings history, judges' scorecards and consensus odds.",
+  "version": "0.12.0",
+  "description": "MMA Fight Data API client for TypeScript — UFC, PFL, OKTAGON, BKFC, RIZIN, KSW events, fight stats, results, rankings history, judges' scorecards, consensus odds and a live fight-night WebSocket.",
   "type": "module",
   "license": "MIT",
   "author": "UFCalendar <api@ufcalendar.com>",
@@ -35,7 +35,11 @@
     "mma-mcp",
     "fight-api",
     "mma-odds",
-    "consensus-odds"
+    "consensus-odds",
+    "websocket",
+    "live-stream",
+    "live-mma-data",
+    "ufc-live-stats"
   ],
   "sideEffects": false,
   "main": "./dist/index.cjs",

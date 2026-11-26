@@ -2,7 +2,7 @@
 
 UFC, PFL, OKTAGON, BKFC, RIZIN and KSW events, fight stats, results, rankings history and judges' scorecards from one typed client.
 
-The [MMA Fight Data API by UFCalendar](https://www.ufcalendar.com/developers) (the UFCalendar Fight API) is a REST API for MMA data: **UFC, PFL, OKTAGON, BKFC, RIZIN and KSW** events, full fight cards, results within minutes, per-fight and round-by-round statistics, complete fighter careers, the only **MMA data API with point-in-time UFC rankings history back to 2013**, and the only one serving **judges' scorecards** — every official, every round — plus the **UFCalendar consensus odds line** (current, opening and closing on every plan, line movement on Pro). This package is a dependency-free `fetch` wrapper over it: one method per endpoint, cursor pagination handled for you, ESM + CJS, Node 18+, browsers and edge runtimes.
+The [MMA Fight Data API by UFCalendar](https://www.ufcalendar.com/developers) (the UFCalendar Fight API) is a REST API for MMA data: **UFC, PFL, OKTAGON, BKFC, RIZIN and KSW** events, full fight cards, results within minutes, per-fight and round-by-round statistics, complete fighter careers, the only **MMA data API with point-in-time UFC rankings history back to 2013**, and the only one serving **judges' scorecards** — every official, every round — plus the **UFCalendar consensus odds line** (current, opening and closing on every plan, line movement on Pro) and, on Pro and Business, a **live fight-night WebSocket** for UFC cards. This package is a dependency-free `fetch` wrapper over it: one method per endpoint, cursor pagination handled for you, ESM + CJS, Node 18+, browsers and edge runtimes.
 
 ```bash
 npm install @ufcalendar/sdk
@@ -63,6 +63,8 @@ List endpoints are **async generators** that follow `meta.pagination.next_cursor
 | `event(slug, { include: ['eta', 'odds'] })` / `eventChanges(slug)` | `GET /v1/events/{slug}` / `…/changes` (`eta` = per-bout estimated start; `odds` = each bout's latest consensus line) |
 | `eventWatch(slug, { country })` | `GET /v1/events/{slug}/watch` — how to watch one event, per country: the rights deals for its series merged with the event's own listings |
 | `changes({ org, since, kind, limit })` | `GET /v1/changes` — the card-change feed across every event, newest first (paginated; default last 90 days) |
+| `eventLive(slug)` | `GET /v1/events/{slug}/live` — the live fight-night document of a UFC card (Contender Series included): bout order and statuses, the bout in progress (round, running clock, unofficial in-fight stats, per-round splits, a timestamped action timeline) and the last result; `null` when the card is not live. Pro and Business plans |
+| `subscribeLive(slug, onFrame, { until })` | the **WebSocket** `wss://live.ufcalendar.com/v1` — every `LiveFrame` as the card changes; returns an unsubscribe function. Pro and Business plans |
 | `fight(id, { include: ['odds'] })` / `fightStats(id)` / `fightRounds(id)` | `GET /v1/fights/{id}` / `…/stats` / `…/rounds` (`fightStats` lines carry `fantasy` — UFCalendar fantasy points with a per-category breakdown; `lastMeta.quality` = data-quality flags) |
 | `fightOdds(id)` / `eventOdds(slug)` | `GET /v1/fights/{id}/odds` / `GET /v1/events/{slug}/odds` — the UFCalendar consensus line: current, opening, closing (settled bouts), movement and `sources` (how many sportsbooks backed each point), plus `props` (method of victory per corner, total rounds over/under, goes the distance). Information only, not betting advice |
 | `fightOddsHistory(id, { from, to })` | `GET /v1/fights/{id}/odds/history` — every consensus point, oldest first (async generator; Pro plans and up) |
@@ -145,6 +147,50 @@ is the one who committed it. A recorded foul is not a ruling on intent.
 
 In position stats `null` means not tracked for that bout and `0` is a real zero. Below Pro these throw
 `FightAPIError` 403 `tier_required`.
+
+## Live fight night (Pro and Business)
+
+On a UFC fight night (Contender Series included) the API serves one live document per
+card: bout order and statuses, the bout in progress (phase, round, running clock,
+unofficial in-fight stats, per-round splits and a timestamped action timeline) and the
+last result. Read it once with `eventLive()`, or let the WebSocket push it to you on
+every change instead of polling.
+
+```ts
+import { FightAPI } from '@ufcalendar/sdk';
+
+const api = new FightAPI(); // UFCALENDAR_API_KEY
+
+const snap = await api.eventLive('ufc-331'); // null when the card is not live
+
+const stop = api.subscribeLive(
+  'ufc-331',
+  (frame) => {
+    // frame.type: "snapshot" | "update" | "fight.final" | "event.completed" | "error"
+    const cur = frame.data?.current;
+    if (cur) console.log(frame.type, 'R', cur.round, cur.clock_sec);
+  },
+  { until: 'final' },   // close after the first fight.final; omit to run all night
+);
+
+// later
+stop();
+```
+
+Under the hood: connect to `wss://live.ufcalendar.com/v1?key=<key>`, send
+`{"action":"subscribe","event":"<slug or id>"}`, and every frame is
+`{"type": …, "data": LiveState}` (`{"action":"ping"}` answers `{"type":"pong"}`).
+`subscribeLive` uses the global `WebSocket` (browser, Node >= 22); on older Node inject
+one: `{ WebSocketImpl: (await import('ws')).default as unknown as typeof WebSocket }`.
+A dropped socket reconnects and re-subscribes once. A Pro key may hold 2 sockets at
+once, a Business key 5; below Pro `eventLive()` throws `FightAPIError` 403
+`tier_required` and the socket upgrade is refused.
+
+In-fight numbers are unofficial. The official result and totals land on `fight(id)` /
+`fightStats(id)` when the bout is settled.
+
+Runnable ticker: [`examples/live-ticker.ts`](examples/live-ticker.ts) prints
+`R2 3:41 · Oliveira 41 vs Makhachev 37 sig. strikes` as the round unfolds.
 
 ## Agents and MCP
 

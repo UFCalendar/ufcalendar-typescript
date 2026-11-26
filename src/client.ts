@@ -85,9 +85,15 @@ import type {
   Usage,
   Venue,
   WebhookEndpoint,
+  LiveState,
+  LiveFrame,
 } from './types';
 
 export const DEFAULT_BASE_URL = 'https://api.ufcalendar.com/v1';
+/** The live fight-night WebSocket (UFC cards incl. the Contender Series, Pro
+ * and Business plans) — the same document `GET /v1/events/{id}/live` returns,
+ * pushed on every change. */
+export const LIVE_WS_URL = 'wss://live.ufcalendar.com/v1';
 const DEFAULT_TIMEOUT_MS = 30_000;
 /** Default number of times a GET that hit the per-minute limit is retried. */
 export const DEFAULT_MAX_RETRIES = 3;
@@ -489,6 +495,112 @@ export class FightAPI {
   ): AsyncGenerator<ChangeFeedEntry, void, void> {
     const { limit, ...params } = opts;
     return this.#paginate<ChangeFeedEntry>('changes', params as Query, { limit });
+  }
+
+  /**
+   * The live fight-night document of one UFC card (Pro and Business plans):
+   * bout order and statuses, the bout in progress (phase, round, running
+   * clock, unofficial in-fight statistics, per-round splits and a timestamped
+   * action timeline) and the last result — or `null` when the card is not
+   * live. In-fight numbers are unofficial; the settled figures land on
+   * `fight()` / `fightStats()`. The WebSocket at wss://live.ufcalendar.com/v1
+   * pushes the same document as it changes — see `subscribeLive()`. Below Pro
+   * the API answers 403 `tier_required` (thrown as `FightAPIError`).
+   */
+  eventLive(idOrSlug: string | number): Promise<LiveState | null> {
+    return this.get<LiveState | null>(`events/${encodeURIComponent(String(idOrSlug))}/live`);
+  }
+
+  /**
+   * Subscribe to the live fight-night WebSocket and receive every frame (Pro
+   * and Business plans).
+   *
+   * Opens `wss://live.ufcalendar.com/v1?key=…`, sends
+   * `{"action":"subscribe","event":<slug or id>}` and calls `onFrame` with
+   * each `LiveFrame` — `snapshot` on subscribe, `update` on every change,
+   * `fight.final` when a bout ends and `event.completed` when the card is
+   * over; `data` is the same `LiveState` `eventLive()` returns. A refused
+   * request arrives as `{ type: 'error', code, message }`. In-fight numbers
+   * are unofficial until the bout is settled on `fight()`.
+   *
+   * ```ts
+   * const stop = api.subscribeLive('ufc-331', (f) => console.log(f.type), { until: 'final' });
+   * ```
+   *
+   * Uses the global `WebSocket` (browser, Node >= 22) unless you inject one
+   * (`ws` on older Node). A dropped socket reconnects and re-subscribes ONCE.
+   * A Pro key may hold 2 sockets at once, a Business key 5; below Pro the
+   * upgrade is refused.
+   *
+   * @returns an unsubscribe function — call it to close the socket for good.
+   */
+  subscribeLive(
+    event: string | number,
+    onFrame: (frame: LiveFrame) => void,
+    opts: { until?: 'final'; WebSocketImpl?: typeof WebSocket } = {},
+  ): () => void {
+    const Impl = opts.WebSocketImpl ?? (globalThis as { WebSocket?: typeof WebSocket }).WebSocket;
+    if (!Impl) {
+      throw new Error(
+        'subscribeLive() needs a WebSocket: use Node >= 22 (or a browser), or pass ' +
+          "{ WebSocketImpl } — e.g. `import WebSocket from 'ws'`.",
+      );
+    }
+    if (!this.apiKey) {
+      throw new Error(
+        'No API key. The live WebSocket authenticates with ?key= and needs a Pro or ' +
+          'Business plan. Keys live at https://www.ufcalendar.com/account/api',
+      );
+    }
+    const url = `${LIVE_WS_URL}?key=${encodeURIComponent(this.apiKey)}`;
+    let done = false;
+    let reconnects = 0;
+    let sock: WebSocket | null = null;
+
+    const open = () => {
+      const ws = new Impl(url);
+      sock = ws;
+      ws.onopen = () => {
+        try {
+          ws.send(JSON.stringify({ action: 'subscribe', event: String(event) }));
+        } catch {
+          /* the close handler reconnects */
+        }
+      };
+      ws.onmessage = (ev: MessageEvent) => {
+        let frame: LiveFrame;
+        try {
+          frame = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data)) as LiveFrame;
+        } catch {
+          return; // a half-frame is not worth killing the night over
+        }
+        if (!frame || typeof frame !== 'object') return;
+        onFrame(frame);
+        if (opts.until === 'final' && frame.type === 'fight.final') {
+          done = true;
+          try {
+            ws.close();
+          } catch {
+            /* already gone */
+          }
+        }
+      };
+      ws.onclose = () => {
+        if (done || reconnects >= 1) return;
+        reconnects += 1;
+        open();
+      };
+    };
+    open();
+
+    return () => {
+      done = true;
+      try {
+        sock?.close();
+      } catch {
+        /* already gone */
+      }
+    };
   }
 
   /* -------------------------------------------------------------- fights */
