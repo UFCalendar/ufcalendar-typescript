@@ -1948,8 +1948,8 @@ export interface LiveWebhookEvent {
   stats?: { a: LiveRoundTotals | null; b: LiveRoundTotals | null } | null;
   /** `fight.ended`: true when the last scheduled round ran to the horn. */
   went_the_distance?: boolean;
-  /** `fight.ended`: null when the bout ended with no call announced yet (a
-   *  decision being read). */
+  /** `fight.ended`: null when no call was logged within four minutes of the
+   *  end of the bout. */
   unofficial_result?: LiveUnofficialResult | null;
   /** When it happened in the arena. */
   occurred_at: string;

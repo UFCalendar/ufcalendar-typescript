@@ -1273,7 +1273,7 @@ export class FightAPI {
    * within seconds of the official in-fight log. Every body carries
    * `occurred_at` and `unofficial: true`; `round.ended` carries the round's
    * unofficial `stats` per corner and `fight.ended` an `unofficial_result`
-   * (winner and method as announced, or null while a decision is being read)
+   * (winner and method as announced, or null when no call was logged within four minutes)
    * — see `LiveWebhookEvent`. The official verdict is always `fight.result`.
    *
    * The signing secret is returned ONCE, in this response.

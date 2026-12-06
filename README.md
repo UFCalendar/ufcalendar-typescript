@@ -225,7 +225,7 @@ significant and total strikes, takedowns, submission attempts, reversals,
 `control_time_sec`; `null` when not available yet), plus `time`, `elapsed_sec` and
 `ended_early`. `fight.ended` carries `went_the_distance` and `unofficial_result`: the
 winner and method as announced (`winner`, `winner_fighter_id`, `winner_corner`, `method`),
-or `null` while a decision is being read. The official verdict is always `fight.result`,
+or `null` when no call was logged within four minutes of the end. The official verdict is always `fight.result`,
 and the settled numbers are on `fight(id)` / `fightStats(id)`.
 
 A round event that cannot be delivered within 15 minutes is dropped, never sent late; order
