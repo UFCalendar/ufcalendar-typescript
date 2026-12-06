@@ -1736,3 +1736,250 @@ export interface FighterPositions {
     by_position: Array<{ position: ControlPosition; for_sec: number; against_sec: number }>;
   };
 }
+
+/* ── official weigh-ins (Hobby plans and up) ─────────────────────────── */
+
+/** One corner's official weigh-in on one bout. Weights are in pounds, as
+ *  published by the promotion. */
+export interface WeighInCorner {
+  corner: 'a' | 'b';
+  fighter: { id: number | null; slug: string | null; name: string | null };
+  /** The weight the fighter made at the official weigh-in. null when none is
+   *  on record for this corner. */
+  weight_lbs: number | null;
+  /** The limit they had to make: the agreed catchweight, else the top of the
+   *  division. null when the bout has no upper limit on record. */
+  limit_lbs: number | null;
+  /** Pounds allowed over `limit_lbs`: 1 for a non-title bout, 0 for a title bout. */
+  allowance_lbs: number | null;
+  /** true when the weight is over `limit_lbs` + `allowance_lbs`. null when
+   *  there is no limit to judge against. */
+  missed_weight: boolean | null;
+  /** How far over the heaviest passing weight (`limit_lbs` + `allowance_lbs`);
+   *  0 when the fighter made weight. */
+  over_by_lbs: number | null;
+}
+
+/** One bout's official weigh-in: a row of `GET /v1/events/{slug}/weigh-ins`
+ *  and the body of `GET /v1/fights/{id}/weigh-ins`. */
+export interface FightWeighIn {
+  fight_id: number;
+  /** Position on the card. */
+  ordering: number | null;
+  card_section: string | null;
+  weight_class: string | null;
+  is_title: boolean;
+  status: string | null;
+  /** The agreed catchweight, when the bout was made at one. */
+  catchweight_lbs: number | null;
+  /** Both corners, `a` then `b`. */
+  fighters: WeighInCorner[];
+}
+
+/** One row of `GET /v1/fighters/{slug}/weigh-ins`: one of a fighter's
+ *  official weigh-ins, newest first. */
+export interface FighterWeighIn {
+  fight_id: number;
+  /** UTC day of the card, `YYYY-MM-DD`. */
+  date: string | null;
+  event: WebhookEventRef;
+  weight_class: string | null;
+  is_title: boolean;
+  status: string | null;
+  /** The fighter's own corner on that bout. */
+  corner: 'a' | 'b';
+  weight_lbs: number;
+  limit_lbs: number | null;
+  allowance_lbs: number;
+  missed_weight: boolean | null;
+  over_by_lbs: number | null;
+  opponent: {
+    id: number | null;
+    slug: string | null;
+    name: string | null;
+    weight_lbs: number | null;
+    missed_weight: boolean | null;
+  };
+}
+
+/* ── fighter style profile (Hobby plans and up) ──────────────────────── */
+
+/** The style a profile reads as. */
+export type StyleName = 'striker' | 'clinch_fighter' | 'wrestler' | 'submission_grappler' | 'all_rounder';
+
+/** The four style percentiles, 0–100. A score whose inputs are not published
+ *  for the fighter's bouts is null, never zero. */
+export interface StyleScores {
+  striking: number | null;
+  clinch: number | null;
+  wrestling: number | null;
+  submission: number | null;
+}
+
+/** `GET /v1/fighters/{slug}/style` — how a fighter fights, as population
+ *  percentiles. UFCalendar's own calculation from per-bout statistics; it
+ *  describes how a fighter has fought, not how good they are. */
+export interface FighterStyle {
+  fighter: { id: number; slug: string; name: string };
+  sport: string;
+  primary_style: StyleName;
+  secondary_style: StyleName | null;
+  scores: StyleScores;
+  /** Trait percentiles (0–100): `volume`, `accuracy`, `power`,
+   *  `striking_defense`, `takedown_defense`, `control`, `pace`, `finishing`,
+   *  `durability`. */
+  traits: Record<string, number | null>;
+  /** The four scores against the fighter's own weight class; null when the
+   *  division has fewer than 30 profiled fighters. */
+  division: { weight_class: string; fighters: number; scores: StyleScores } | null;
+  /** The raw career rates behind the percentiles: per-minute and
+   *  per-15-minute rates, accuracies, shares (0–1). */
+  metrics: Record<string, number | null>;
+  /** What the profile rests on. */
+  sample: {
+    /** Professional bouts with statistics. */
+    fights: number;
+    /** Fight time behind the rates, in seconds. */
+    seconds: number;
+    first_fight_at?: string | null;
+    last_fight_at?: string | null;
+    /** Promotion slugs the bouts were fought in. */
+    orgs?: string[];
+    [k: string]: unknown;
+  };
+  /** The field the percentiles are ranked against. */
+  population: { sport: string; fighters: number; min_fights: number; min_seconds: number; [k: string]: unknown } | null;
+  formula_version: string;
+  computed_at: string | null;
+}
+
+/* ── webhook deliveries ──────────────────────────────────────────────── */
+
+/** The round-level kinds: pushed within seconds on UFC cards (Contender
+ *  Series included), unofficial until the bout settles. */
+export type LiveWebhookKind = 'event.started' | 'fight.started' | 'round.started' | 'round.ended' | 'fight.ended';
+
+/** Every webhook event kind (Pro plans and up). */
+export type WebhookKind =
+  | 'event.announced'
+  | 'event.completed'
+  | 'fight.result'
+  | 'card.changed'
+  | 'odds.moved'
+  | 'roster.changed'
+  | LiveWebhookKind
+  | 'fight.stats_ready';
+
+/** The event a webhook body or a weigh-in row names. */
+export interface WebhookEventRef {
+  id: number;
+  slug: string;
+  title: string;
+  org: string;
+}
+
+export interface WebhookCorner {
+  id: number | null;
+  name: string | null;
+}
+
+/** One corner's unofficial totals for one round, as the official in-fight
+ *  log had them when the round ended. */
+export interface LiveRoundTotals {
+  knockdowns: number | null;
+  sig_strikes_landed: number | null;
+  sig_strikes_attempted: number | null;
+  total_strikes_landed: number | null;
+  total_strikes_attempted: number | null;
+  takedowns_landed: number | null;
+  takedowns_attempted: number | null;
+  submission_attempts: number | null;
+  reversals: number | null;
+  control_time_sec: number | null;
+}
+
+/** The call as announced in the arena, before the official result is recorded. */
+export interface LiveUnofficialResult {
+  /** The winner's name; null when the call names nobody on this bout. */
+  winner: string | null;
+  winner_fighter_id: number | null;
+  winner_corner: 'a' | 'b' | null;
+  /** `ko_tko`, `submission` or `decision`, as announced. */
+  method: string | null;
+}
+
+/** `data` of an `event.started` delivery: the first bell of the card. */
+export interface EventStartedWebhook {
+  event: WebhookEventRef;
+  first_fight_id: number;
+  /** When it happened in the arena. */
+  occurred_at: string;
+  unofficial: true;
+}
+
+/**
+ * `data` of a `fight.started`, `round.started`, `round.ended` or
+ * `fight.ended` delivery. Which optional fields are present depends on the
+ * kind. Unofficial until the bout settles: the official verdict is always
+ * the `fight.result` delivery, and the settled numbers are on
+ * `/v1/fights/{id}`.
+ */
+export interface LiveWebhookEvent {
+  fight_id: number;
+  event: WebhookEventRef;
+  fighter_a: WebhookCorner;
+  fighter_b: WebhookCorner;
+  /** `fight.started` only. */
+  weight_class?: string | null;
+  /** `round.started`, `round.ended`, `fight.ended`: the round it concerns
+   *  (the last round fought, for `fight.ended`). */
+  round?: number | null;
+  scheduled_rounds?: number | null;
+  /** `fight.started` and `round.started`. */
+  round_length_sec?: number | null;
+  /** `round.ended` / `fight.ended`: the round clock it ended at, `m:ss` elapsed. */
+  time?: string | null;
+  /** The same clock in seconds. */
+  elapsed_sec?: number | null;
+  /** `round.ended`: true when the round was stopped before the horn. */
+  ended_early?: boolean;
+  /** `round.ended`: the round's unofficial totals per corner; null when not
+   *  available yet. */
+  stats?: { a: LiveRoundTotals | null; b: LiveRoundTotals | null } | null;
+  /** `fight.ended`: true when the last scheduled round ran to the horn. */
+  went_the_distance?: boolean;
+  /** `fight.ended`: null when the bout ended with no call announced yet (a
+   *  decision being read). */
+  unofficial_result?: LiveUnofficialResult | null;
+  /** When it happened in the arena. */
+  occurred_at: string;
+  unofficial: true;
+}
+
+/** `data` of a `fight.stats_ready` delivery: a settled bout's statistics
+ *  have landed for both corners (every promotion with statistics). */
+export interface FightStatsReadyWebhook {
+  fight_id: number;
+  event: WebhookEventRef;
+  fighter_a: WebhookCorner;
+  fighter_b: WebhookCorner;
+  /** true when round-by-round lines landed too. */
+  has_rounds: boolean;
+  rounds: number;
+  completed_at: string | null;
+}
+
+/** The JSON body POSTed to your endpoint. `id` is stable across retries:
+ *  deduplicate on it. */
+export interface WebhookDelivery<K extends WebhookKind = WebhookKind> {
+  id: string;
+  type: K;
+  data: K extends 'event.started'
+    ? EventStartedWebhook
+    : K extends 'fight.started' | 'round.started' | 'round.ended' | 'fight.ended'
+      ? LiveWebhookEvent
+      : K extends 'fight.stats_ready'
+        ? FightStatsReadyWebhook
+        : Record<string, unknown>;
+  sent_at: string;
+}

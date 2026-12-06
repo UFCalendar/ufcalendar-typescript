@@ -5,8 +5,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { FightAPI, FightAPIError, VERSION } from './index';
-import type { FightTimeline, FighterDiscipline } from './index';
+import { FightAPI, FightAPIError, LIVE_WEBHOOK_EVENTS, VERSION, WEBHOOK_EVENTS } from './index';
+import type {
+  FightTimeline,
+  FighterDiscipline,
+  FighterStyle,
+  FighterWeighIn,
+  FightWeighIn,
+  LiveWebhookEvent,
+  WebhookDelivery,
+} from './index';
 
 type Call = { url: URL; init: RequestInit & { headers: Record<string, string> } };
 
@@ -760,6 +768,156 @@ describe('in-fight log and position stats (Pro and up)', () => {
     await assert.rejects(() => api.fightPositions(59652), isTier);
     await assert.rejects(() => api.fighterDiscipline('leon-edwards'), isTier);
     await assert.rejects(() => api.fighterPositions('leon-edwards'), isTier);
+  });
+});
+
+describe('official weigh-ins and style profiles (Hobby and up)', () => {
+  const bout = {
+    fight_id: 23411, ordering: 6, card_section: 'prelims', weight_class: 'Welterweight', is_title: false, status: 'completed', catchweight_lbs: null,
+    fighters: [
+      { corner: 'a', fighter: { id: 1722, slug: 'johny-hendricks', name: 'Johny Hendricks' }, weight_lbs: 173.5, limit_lbs: 170, allowance_lbs: 1, missed_weight: true, over_by_lbs: 2.5 },
+      { corner: 'b', fighter: { id: 1404, slug: 'neil-magny', name: 'Neil Magny' }, weight_lbs: 171, limit_lbs: 170, allowance_lbs: 1, missed_weight: false, over_by_lbs: 0 },
+    ],
+  } satisfies FightWeighIn;
+  const event = { id: 557, slug: 'ufc-207-2016-12-30', title: 'UFC 207: Nunes vs. Rousey', org: 'ufc' };
+
+  it('eventWeighIns / fightWeighIns / fighterWeighIns hit their routes; totals ride on lastMeta; null data stays null', async () => {
+    const { calls, fetchImpl } = stub([
+      { body: { data: [bout], meta: { event: { ...event, starts_at: '2016-12-31T00:30:00.000Z' }, weighed: 20, missed: 2, note: 'Official weigh-in weights.' } } },
+      { body: { data: bout, meta: { event, note: 'Official weigh-in weights.' } } },
+      // No weight on record for the bout: data is null and the note says why.
+      { body: { data: null, meta: { event, note: 'No weigh-in on record for this bout yet. Weights appear once the promotion publishes them, which can be as late as the day of the card.' } } },
+      {
+        body: {
+          data: [{
+            fight_id: 23411, date: '2016-12-31', event, weight_class: 'Welterweight', is_title: false, status: 'completed', corner: 'a',
+            weight_lbs: 173.5, limit_lbs: 170, allowance_lbs: 1, missed_weight: true, over_by_lbs: 2.5,
+            opponent: { id: 1404, slug: 'neil-magny', name: 'Neil Magny', weight_lbs: 171, missed_weight: false },
+          }] satisfies FighterWeighIn[],
+          meta: { fighter_id: 1722, weigh_ins: 18, missed: 3, heaviest_lbs: 186, lightest_lbs: 169.5, note: 'Official weigh-in weights.' },
+        },
+      },
+      { body: { data: [], meta: { fighter_id: 9, weigh_ins: 0, missed: 0, heaviest_lbs: null, lightest_lbs: null, note: 'No weigh-ins on record for this fighter.' } } },
+    ]);
+    const api = new FightAPI({ apiKey: 'k', fetch: fetchImpl });
+
+    const card = await api.eventWeighIns('ufc-207-2016-12-30');
+    assert.equal(calls[0]!.init.method ?? 'GET', 'GET');
+    assert.equal(calls[0]!.url.pathname, '/v1/events/ufc-207-2016-12-30/weigh-ins');
+    assert.equal(calls[0]!.url.search, '');
+    const missed = card.flatMap((b) => b.fighters).filter((f) => f.missed_weight).map((f) => f.fighter.slug);
+    assert.deepEqual(missed, ['johny-hendricks']);
+    assert.equal(card[0]!.fighters[0]!.over_by_lbs, 2.5);
+    assert.deepEqual([api.lastMeta?.weighed, api.lastMeta?.missed], [20, 2]);
+
+    const one = await api.fightWeighIns(23411);
+    assert.equal(calls[1]!.url.pathname, '/v1/fights/23411/weigh-ins');
+    assert.deepEqual(one?.fighters.map((f) => f.weight_lbs), [173.5, 171]);
+
+    assert.equal(await api.fightWeighIns(99999), null);
+    assert.equal(calls[2]!.url.pathname, '/v1/fights/99999/weigh-ins');
+    assert.match(String(api.lastMeta?.note), /No weigh-in on record/);
+
+    const history = await api.fighterWeighIns('johny-hendricks');
+    assert.equal(calls[3]!.url.pathname, '/v1/fighters/johny-hendricks/weigh-ins');
+    assert.equal(history[0]!.missed_weight, true);
+    assert.equal(history[0]!.opponent.weight_lbs, 171);
+    assert.deepEqual([api.lastMeta?.weigh_ins, api.lastMeta?.missed, api.lastMeta?.heaviest_lbs, api.lastMeta?.lightest_lbs], [18, 3, 186, 169.5]);
+
+    assert.deepEqual(await api.fighterWeighIns('nobody-weighed'), []);
+    assert.equal(api.lastMeta?.heaviest_lbs, null);
+  });
+
+  it('fighterStyle hits the fighter route; a fighter under the sample floor resolves null', async () => {
+    const profile = {
+      fighter: { id: 397, slug: 'islam-makhachev', name: 'Islam Makhachev' },
+      sport: 'mma', primary_style: 'wrestler', secondary_style: 'submission_grappler',
+      scores: { striking: 61.3, clinch: 58.2, wrestling: 97.8, submission: 93.1 },
+      traits: { volume: 22.4, accuracy: 96.1, power: 41.7, striking_defense: 88.5, takedown_defense: 93.2, control: 98.4, pace: 30.1, finishing: 71.6, durability: 84.9 },
+      division: { weight_class: 'Lightweight', fighters: 312, scores: { striking: 60.2, clinch: 57.4, wrestling: 98.1, submission: 92.6 } },
+      metrics: { sig_strikes_landed_per_min: 2.46, takedowns_per_15: 3.17, control_share: 0.45 },
+      sample: { fights: 17, seconds: 12930, first_fight_at: '2015-05-23T00:00:00.000Z', last_fight_at: '2025-11-16T03:00:00.000Z', orgs: ['ufc'] },
+      population: { sport: 'mma', fighters: 4321, min_fights: 3, min_seconds: 900 },
+      formula_version: '1', computed_at: '2026-12-06T05:40:00.000Z',
+    } satisfies FighterStyle;
+    const { calls, fetchImpl } = stub([
+      { body: { data: profile, meta: { fighter_id: 397, note: 'UFCalendar style profile: percentiles (0-100).' } } },
+      { body: { data: null, meta: { fighter_id: 12, note: 'No style profile: it needs at least 3 professional bouts with statistics and 15 minutes of fight time.' } } },
+    ]);
+    const api = new FightAPI({ apiKey: 'k', fetch: fetchImpl });
+    const style = await api.fighterStyle('islam-makhachev');
+    assert.equal(calls[0]!.url.pathname, '/v1/fighters/islam-makhachev/style');
+    assert.equal(calls[0]!.url.search, '');
+    assert.deepEqual([style?.primary_style, style?.secondary_style], ['wrestler', 'submission_grappler']);
+    assert.equal(style?.scores.wrestling, 97.8);
+    assert.equal(style?.division?.scores.wrestling, 98.1);
+    assert.equal(style?.population?.min_fights, 3);
+    assert.equal(api.lastMeta?.fighter_id, 397);
+    assert.equal(await api.fighterStyle('new-signing'), null);
+    assert.equal(calls[1]!.url.pathname, '/v1/fighters/new-signing/style');
+    assert.match(String(api.lastMeta?.note), /No style profile/);
+  });
+
+  it('on the free plan every one of the four throws tier_required, without a retry', async () => {
+    const refusal = { status: 403, body: { error: { code: 'tier_required', message: 'Official weigh-ins need a Hobby plan or higher.', request_id: 'r2' } } };
+    const isTier = (e: unknown) => e instanceof FightAPIError && e.code === 'tier_required' && e.status === 403;
+    const { calls, fetchImpl } = stub([refusal]);
+    const api = new FightAPI({ apiKey: 'k', fetch: fetchImpl });
+    await assert.rejects(() => api.eventWeighIns('ufc-207-2016-12-30'), isTier);
+    await assert.rejects(() => api.fightWeighIns(23411), isTier);
+    await assert.rejects(() => api.fighterWeighIns('johny-hendricks'), isTier);
+    await assert.rejects(() => api.fighterStyle('islam-makhachev'), isTier);
+    assert.equal(calls.length, 4);
+  });
+});
+
+describe('webhook event kinds', () => {
+  it('WEBHOOK_EVENTS lists all twelve kinds; the round-level five are a subset', () => {
+    assert.deepEqual([...WEBHOOK_EVENTS], [
+      'event.announced', 'event.completed', 'fight.result', 'card.changed', 'odds.moved', 'roster.changed',
+      'event.started', 'fight.started', 'round.started', 'round.ended', 'fight.ended', 'fight.stats_ready',
+    ]);
+    assert.deepEqual([...LIVE_WEBHOOK_EVENTS], ['event.started', 'fight.started', 'round.started', 'round.ended', 'fight.ended']);
+    for (const k of LIVE_WEBHOOK_EVENTS) assert.ok((WEBHOOK_EVENTS as readonly string[]).includes(k));
+    assert.equal(VERSION, '0.13.0');
+  });
+
+  it('createWebhookEndpoint posts the round-level kinds as given', async () => {
+    const { calls, fetchImpl } = stub([{ status: 201, body: { data: { id: 2, url: 'https://example.com/h', events: [...LIVE_WEBHOOK_EVENTS], secret: 'whsec_x' } } }]);
+    const api = new FightAPI({ apiKey: 'k', fetch: fetchImpl });
+    const ep = await api.createWebhookEndpoint('https://example.com/h', LIVE_WEBHOOK_EVENTS);
+    assert.equal(ep.secret, 'whsec_x');
+    assert.equal(calls[0]!.init.method, 'POST');
+    assert.deepEqual(JSON.parse(String(calls[0]!.init.body)), {
+      url: 'https://example.com/h',
+      events: ['event.started', 'fight.started', 'round.started', 'round.ended', 'fight.ended'],
+    });
+  });
+
+  it('the delivery types describe the round-level bodies', () => {
+    // A `round.ended` body as the dispatcher builds it: unofficial per-corner
+    // totals; and a `fight.ended` whose decision is still being read.
+    const ended: WebhookDelivery<'round.ended'> = {
+      id: 'whd_1', type: 'round.ended', sent_at: '2026-12-13T04:21:07.000Z',
+      data: {
+        fight_id: 83379, event: { id: 9001, slug: 'ufc-332', title: 'UFC 332', org: 'ufc' },
+        fighter_a: { id: 11402, name: 'Corner A' }, fighter_b: { id: 9166, name: 'Corner B' },
+        round: 1, scheduled_rounds: 3, time: '5:00', elapsed_sec: 300, ended_early: false,
+        stats: {
+          a: { knockdowns: 0, sig_strikes_landed: 21, sig_strikes_attempted: 48, total_strikes_landed: 30, total_strikes_attempted: 59, takedowns_landed: 1, takedowns_attempted: 2, submission_attempts: 0, reversals: 0, control_time_sec: 64 },
+          b: null,
+        },
+        occurred_at: '2026-12-13T04:21:05.000Z', unofficial: true,
+      },
+    };
+    const over: LiveWebhookEvent = {
+      fight_id: 83379, event: ended.data.event, fighter_a: ended.data.fighter_a, fighter_b: ended.data.fighter_b,
+      round: 3, scheduled_rounds: 3, time: '5:00', elapsed_sec: 300, went_the_distance: true, unofficial_result: null,
+      occurred_at: '2026-12-13T04:33:00.000Z', unofficial: true,
+    };
+    assert.equal(ended.data.stats?.a?.sig_strikes_landed, 21);
+    assert.equal(ended.data.unofficial, true);
+    assert.equal(over.unofficial_result, null);
   });
 });
 

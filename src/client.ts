@@ -30,6 +30,11 @@ import type {
   FightTimeline,
   FighterDiscipline,
   FighterPositions,
+  FighterStyle,
+  FighterWeighIn,
+  FightWeighIn,
+  LiveWebhookKind,
+  WebhookKind,
   OrgCoverage,
   Referee,
   RefereeFightRow,
@@ -104,6 +109,38 @@ export const DEFAULT_MAX_RETRIES = 3;
  */
 export const MAX_RETRY_AFTER_SECONDS = 60;
 const RETRY_JITTER_MS = 500;
+
+/**
+ * Every webhook event kind `createWebhookEndpoint()` accepts (Pro plans and
+ * up). The round-level kinds (`event.started` … `fight.ended`) fire on UFC
+ * cards, Contender Series included, within seconds, and are unofficial until
+ * the bout settles: `fight.result` is the official verdict.
+ * `fight.stats_ready` fires once per bout, on every promotion, when a settled
+ * bout's statistics land.
+ */
+export const WEBHOOK_EVENTS = [
+  'event.announced',
+  'event.completed',
+  'fight.result',
+  'card.changed',
+  'odds.moved',
+  'roster.changed',
+  'event.started',
+  'fight.started',
+  'round.started',
+  'round.ended',
+  'fight.ended',
+  'fight.stats_ready',
+] as const satisfies readonly WebhookKind[];
+
+/** The subset of `WEBHOOK_EVENTS` pushed round by round on UFC cards. */
+export const LIVE_WEBHOOK_EVENTS = [
+  'event.started',
+  'fight.started',
+  'round.started',
+  'round.ended',
+  'fight.ended',
+] as const satisfies readonly LiveWebhookKind[];
 
 export interface FightAPIOptions {
   /** `ufcalendar_…` key from https://www.ufcalendar.com/account/api. Falls back
@@ -480,6 +517,29 @@ export class FightAPI {
     return this.get<EventOdds>(`events/${encodeURIComponent(String(idOrSlug))}/odds`);
   }
 
+  /**
+   * The official weigh-in of every bout on one card (Hobby plans and up; the
+   * free plan throws `FightAPIError` 403 `tier_required`). One row per bout
+   * with a weight on record, in card order: `weight_class`, `is_title`, any
+   * agreed `catchweight_lbs`, and both corners (`fighters`) with the weight
+   * made (`weight_lbs`), the limit to make (`limit_lbs`: the catchweight when
+   * one was agreed, else the top of the division), the allowance on top of it
+   * (`allowance_lbs`: 1 for a non-title bout, 0 for a title bout),
+   * `missed_weight` and `over_by_lbs` (from the heaviest weight that would
+   * have passed; 0 when the fighter made weight). A corner with no weight on
+   * record carries nulls. `lastMeta.weighed` / `lastMeta.missed` count
+   * fighters.
+   *
+   * Coverage: UFC cards (Contender Series included) from 2000, near-complete
+   * from 2006, as published by the promotion, in pounds (whole pounds before
+   * 2012). They appear once the promotion publishes them, which can be as
+   * late as the day of the card; until then the list is empty and
+   * `lastMeta.note` says why.
+   */
+  eventWeighIns(idOrSlug: string | number): Promise<FightWeighIn[]> {
+    return this.get<FightWeighIn[]>(`events/${encodeURIComponent(String(idOrSlug))}/weigh-ins`);
+  }
+
   /** Card-change diff log (fight added/removed, opponent swapped, date moved, profile merged). */
   eventChanges(idOrSlug: string | number): Promise<EventChange[]> {
     return this.get<EventChange[]>(`events/${encodeURIComponent(String(idOrSlug))}/changes`);
@@ -712,6 +772,18 @@ export class FightAPI {
   }
 
   /**
+   * Both corners' official weigh-in for one bout (Hobby plans and up; the
+   * free plan throws `FightAPIError` 403 `tier_required`): the same object as
+   * one row of `eventWeighIns()`. Resolves `null` (with `lastMeta.note`) when
+   * no weight is on record for the bout — not weighed in yet, or outside the
+   * coverage: UFC cards (Contender Series included) from 2000, near-complete
+   * from 2006, as published by the promotion.
+   */
+  fightWeighIns(fightId: number | string): Promise<FightWeighIn | null> {
+    return this.get<FightWeighIn | null>(`fights/${encodeURIComponent(String(fightId))}/weigh-ins`);
+  }
+
+  /**
    * Completed bouts, filtered — newest first unless `order: 'oldest'`. At
    * least one narrowing filter is required (`titleOnly`, `method`,
    * `division`, `fighter`, `winner`, `from`, `to`, `mainEventsOnly`); the
@@ -905,6 +977,47 @@ export class FightAPI {
    */
   fighterPositions(idOrSlug: string | number): Promise<FighterPositions | null> {
     return this.get<FighterPositions | null>(`fighters/${encodeURIComponent(String(idOrSlug))}/positions`);
+  }
+
+  /**
+   * A fighter's official weigh-in history, newest first (Hobby plans and up;
+   * the free plan throws `FightAPIError` 403 `tier_required`): `date`,
+   * `event`, `weight_class`, `is_title`, the fighter's `corner`, the weight
+   * made (`weight_lbs`), `limit_lbs`, `allowance_lbs`, `missed_weight`,
+   * `over_by_lbs`, and the `opponent` with their own weight and whether they
+   * missed. `lastMeta` totals it: `weigh_ins`, `missed`, `heaviest_lbs`,
+   * `lightest_lbs`. Cancelled bouts are left out; a fighter with none on
+   * record gets an empty list.
+   *
+   * Coverage: UFC cards (Contender Series included) from 2000, near-complete
+   * from 2006, as published by the promotion, in pounds (whole pounds before
+   * 2012).
+   */
+  fighterWeighIns(idOrSlug: string | number): Promise<FighterWeighIn[]> {
+    return this.get<FighterWeighIn[]>(`fighters/${encodeURIComponent(String(idOrSlug))}/weigh-ins`);
+  }
+
+  /**
+   * A fighter's style profile: how they fight, as percentiles (Hobby plans
+   * and up; the free plan throws `FightAPIError` 403 `tier_required`).
+   * `scores` holds four 0–100 percentiles (`striking`, `clinch`, `wrestling`,
+   * `submission`); `primary_style` / `secondary_style` are read off them
+   * (`striker`, `clinch_fighter`, `wrestler`, `submission_grappler` or
+   * `all_rounder`). `traits` are percentiles for single qualities, `metrics`
+   * the raw career rates behind them, `division` the four scores against the
+   * fighter's own weight class (null under 30 profiled fighters), `sample`
+   * the bouts and seconds the profile rests on and `population` the field it
+   * is ranked against. A score whose inputs are not published for the
+   * fighter's bouts is null, never zero.
+   *
+   * UFCalendar's own calculation from per-bout statistics; percentiles
+   * against every fighter in the same sport with 3+ bouts with statistics and
+   * 15+ minutes of fight time. Not a promotion's rating: it describes how a
+   * fighter has fought, not how good they are. Resolves `null` (with
+   * `lastMeta.note`) for a fighter under that sample.
+   */
+  fighterStyle(idOrSlug: string | number): Promise<FighterStyle | null> {
+    return this.get<FighterStyle | null>(`fighters/${encodeURIComponent(String(idOrSlug))}/style`);
   }
 
   /**
@@ -1146,16 +1259,31 @@ export class FightAPI {
   }
 
   /**
-   * Register a signed webhook (Pro and up). `events` ⊆ `event.announced`,
-   * `fight.result`, `card.changed`, `event.completed`, `odds.moved` (the
-   * consensus line on an upcoming bout moved 5+ implied-probability points or
-   * the favourite flipped), `roster.changed` (a confirmed UFC roster move,
-   * `data` = a `RosterMove`). The signing secret is returned ONCE, in this
-   * response.
+   * Register a signed webhook (Pro plans and up). `events` ⊆
+   * `WEBHOOK_EVENTS`: `event.announced`, `fight.result`, `card.changed`,
+   * `event.completed`, `odds.moved` (the consensus line on an upcoming bout
+   * moved 5+ implied-probability points or the favourite flipped),
+   * `roster.changed` (a confirmed UFC roster move, `data` = a `RosterMove`),
+   * `fight.stats_ready` (every promotion, once per bout when a settled bout's
+   * statistics land, `data` = a `FightStatsReadyWebhook`) and the round-level
+   * events `event.started`, `fight.started`, `round.started`, `round.ended`,
+   * `fight.ended`.
+   *
+   * The round-level events fire on UFC cards (Contender Series included)
+   * within seconds of the official in-fight log. Every body carries
+   * `occurred_at` and `unofficial: true`; `round.ended` carries the round's
+   * unofficial `stats` per corner and `fight.ended` an `unofficial_result`
+   * (winner and method as announced, or null while a decision is being read)
+   * — see `LiveWebhookEvent`. The official verdict is always `fight.result`.
+   *
+   * The signing secret is returned ONCE, in this response.
    */
-  async createWebhookEndpoint(url: string, events?: string[]): Promise<WebhookEndpoint> {
+  async createWebhookEndpoint(
+    url: string,
+    events?: ReadonlyArray<WebhookKind | (string & {})>,
+  ): Promise<WebhookEndpoint> {
     const body: Record<string, unknown> = { url };
-    if (events?.length) body.events = events;
+    if (events?.length) body.events = [...events];
     return (await this.#request<WebhookEndpoint>('POST', 'webhook-endpoints', { body })).data;
   }
 

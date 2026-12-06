@@ -560,7 +560,7 @@ export interface paths {
         };
         /**
          * List events (schedule + results)
-         * @description A bare listing is the upcoming calendar: events from the last ~6h onward, soonest first. Ordering defaults: explicit `order` always wins; else `from=` or a forward status (`announced|scheduled|live|upcoming`) → `asc`; else (`completed|cancelled|postponed|to=`) → `desc`, newest first. `order=desc` with no filters browses the full archive newest-first. Live results land within ≤5 minutes (UFC ≤2). Rows are the list shape (no card) — `short_title`, `numbering` and the three section clocks (`main_card_at`, `prelims_at`, `early_prelims_at`, null when the org publishes no split) ride along.
+         * @description A bare listing is the upcoming calendar: events from the last ~6h onward, soonest first. Ordering defaults: explicit `order` always wins; else `from=` or a forward status (`announced|scheduled|live|upcoming`) → `asc`; else (`completed|cancelled|postponed|to=`) → `desc`, newest first. `order=desc` with no filters browses the full archive newest-first. Live results: a UFC result is here a median of 30 s after the official decision (measured on 96 bouts: https://www.ufcalendar.com/results-speed); other promotions within minutes. Rows are the list shape (no card) — `short_title`, `numbering` and the three section clocks (`main_card_at`, `prelims_at`, `early_prelims_at`, null when the org publishes no split) ride along.
          */
         get: {
             parameters: {
@@ -1628,6 +1628,178 @@ export interface paths {
                     };
                 };
                 /** @description No plan on the credential (`subscription_required`) — rare: every account with a key is on at least the free plan (100 requests/month, no card; keys at https://www.ufcalendar.com/account/api). */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{idOrSlug}/weigh-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Official weigh-ins for one card (Hobby+)
+         * @description The official weigh-in result of every bout on a card, in card order: each bout with `weight_class`, `is_title`, any agreed `catchweight_lbs`, and both corners (`fighters[]`, `corner` `a` / `b`) with the weight the fighter made (`weight_lbs`), the limit they had to make (`limit_lbs`: the catchweight when one was agreed, else the top of the division), the allowance on top of it (`allowance_lbs`: 1 for a non-title bout, 0 for a championship bout; a tournament final such as The Ultimate Fighter or Road to UFC is weighed with the allowance), whether they missed (`missed_weight`) and by how much (`over_by_lbs`, measured from the heaviest weight that would have passed: 173.5 at welterweight is 2.5 over 171). Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the event is looked up.
+         *
+         *     Weights are the official results as the promotion published them, in pounds: UFC cards (Dana White's Contender Series included) from 2000, near-complete from 2006, in whole pounds before 2012. They appear once the promotion publishes them, which can be as late as the day of the card (we check every 10 minutes in the 30 hours before a card). Only bouts with a weight on record are listed; a corner with none carries nulls. `missed_weight` is null when the bout has no upper limit on record (an open-ended class). `meta.weighed` / `meta.missed` count fighters.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Numeric id or slug of the event. Stale slugs 308-redirect to the canonical URL. */
+                    idOrSlug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Weigh-ins per bout */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "fight_id": 62502,
+                         *           "ordering": 6,
+                         *           "card_section": "prelims",
+                         *           "weight_class": "Welterweight",
+                         *           "is_title": false,
+                         *           "status": "completed",
+                         *           "catchweight_lbs": null,
+                         *           "fighters": [
+                         *             {
+                         *               "corner": "a",
+                         *               "fighter": {
+                         *                 "id": 1778,
+                         *                 "slug": "johny-hendricks",
+                         *                 "name": "Johny Hendricks"
+                         *               },
+                         *               "weight_lbs": 173.5,
+                         *               "limit_lbs": 170,
+                         *               "allowance_lbs": 1,
+                         *               "missed_weight": true,
+                         *               "over_by_lbs": 2.5
+                         *             },
+                         *             {
+                         *               "corner": "b",
+                         *               "fighter": {
+                         *                 "id": 211,
+                         *                 "slug": "neil-magny",
+                         *                 "name": "Neil Magny"
+                         *               },
+                         *               "weight_lbs": 171,
+                         *               "limit_lbs": 170,
+                         *               "allowance_lbs": 1,
+                         *               "missed_weight": false,
+                         *               "over_by_lbs": 0
+                         *             }
+                         *           ]
+                         *         }
+                         *       ],
+                         *       "meta": {
+                         *         "event": {
+                         *           "id": 423,
+                         *           "slug": "ufc-207-2016-12-31",
+                         *           "title": "UFC 207: Nunes vs Rousey",
+                         *           "org": "ufc",
+                         *           "starts_at": "2016-12-31T00:30:00.000Z"
+                         *         },
+                         *         "weighed": 20,
+                         *         "missed": 2,
+                         *         "note": "Official weigh-in weights as published by the promotion, in pounds. UFC cards (Contender Series included) from 2000, near-complete from 2006; whole pounds before 2012. missed_weight applies the one-pound allowance to non-title bouts (tournament finals included) and none to a championship bout; it is null when the bout has no upper limit on record."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["EventWeighInsResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The slug is a retired alias (the event or fighter was renamed). Follow `Location` to the canonical URL; the numeric-id form never redirects. */
+                308: {
+                    headers: {
+                        /** @description Canonical `/v1/...` path. */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4229,6 +4401,161 @@ export interface paths {
                     };
                 };
                 /** @description Requires a Pro or Business plan (`tier_required`). Answered before the fight or fighter is looked up. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fights/{id}/weigh-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Official weigh-in for one bout (Hobby+)
+         * @description Both corners' official weigh-in for one bout: the same object as one row of `/v1/events/{idOrSlug}/weigh-ins` (`weight_lbs`, `limit_lbs`, `allowance_lbs`, `missed_weight`, `over_by_lbs` per corner, plus the bout's `weight_class`, `is_title` and `catchweight_lbs`). Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the fight is looked up. `data` is null (and `meta.note` says why) when no weight is on record for the bout — not yet weighed in, or outside the coverage (UFC cards from 2000).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bout's weigh-in, or null */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "fight_id": 62502,
+                         *         "ordering": 6,
+                         *         "card_section": "prelims",
+                         *         "weight_class": "Welterweight",
+                         *         "is_title": false,
+                         *         "status": "completed",
+                         *         "catchweight_lbs": null,
+                         *         "fighters": [
+                         *           {
+                         *             "corner": "a",
+                         *             "fighter": {
+                         *               "id": 1778,
+                         *               "slug": "johny-hendricks",
+                         *               "name": "Johny Hendricks"
+                         *             },
+                         *             "weight_lbs": 173.5,
+                         *             "limit_lbs": 170,
+                         *             "allowance_lbs": 1,
+                         *             "missed_weight": true,
+                         *             "over_by_lbs": 2.5
+                         *           },
+                         *           {
+                         *             "corner": "b",
+                         *             "fighter": {
+                         *               "id": 211,
+                         *               "slug": "neil-magny",
+                         *               "name": "Neil Magny"
+                         *             },
+                         *             "weight_lbs": 171,
+                         *             "limit_lbs": 170,
+                         *             "allowance_lbs": 1,
+                         *             "missed_weight": false,
+                         *             "over_by_lbs": 0
+                         *           }
+                         *         ]
+                         *       },
+                         *       "meta": {
+                         *         "event": {
+                         *           "id": 423,
+                         *           "slug": "ufc-207-2016-12-31",
+                         *           "title": "UFC 207: Nunes vs Rousey",
+                         *           "org": "ufc"
+                         *         },
+                         *         "note": "Official weigh-in weights as published by the promotion, in pounds. UFC cards (Contender Series included) from 2000, near-complete from 2006; whole pounds before 2012. missed_weight applies the one-pound allowance to non-title bouts (tournament finals included) and none to a championship bout; it is null when the bout has no upper limit on record."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["FightWeighInsResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7063,6 +7390,371 @@ export interface paths {
                     };
                 };
                 /** @description Requires a Pro or Business plan (`tier_required`). Answered before the fight or fighter is looked up. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fighters/{idOrSlug}/style": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Style profile: striking, clinch, wrestling, submission percentiles (Hobby+)
+         * @description How a fighter fights, scored against the field. `scores` are four 0–100 percentiles — `striking`, `clinch`, `wrestling`, `submission` — ranked against every fighter in the same `sport` with enough tracked bouts (`population`); `primary_style` is the highest of the four (`striker`, `clinch_fighter`, `wrestler`, `submission_grappler`), or `all_rounder` when striking and grappling are both strong (60 or more) and within 5 points of each other; `secondary_style` is the next-best score when it is 60 or more, else null. `traits` are percentiles for single qualities (`volume`, `accuracy`, `power`, `striking_defense`, `takedown_defense`, `control`, `pace`, `finishing`, `durability`); `metrics` are the raw career rates behind every percentile (significant strikes landed and absorbed per minute, accuracy and defense, knockdowns / takedowns / submission attempts per 15 minutes, control share, where the strikes land by range and target, how the wins came); `division` repeats the four scores against the fighter's own weight class when it has at least 30 profiled fighters, else null; `sample` says how many bouts and seconds the profile rests on. Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the fighter is looked up.
+         *
+         *     A style profile is UFCalendar's own calculation from per-bout statistics across every promotion we track statistics for — not a promotion's rating, and it describes how a fighter has fought, not how good they are. A percentile whose inputs a promotion does not publish is null rather than zero (the `clinch` score and the range shares need strikes by position, which not every promotion reports), and bare-knuckle boxing, Muay Thai and kickboxing profiles carry the striking side only. `data` is null (with `meta.note`) for a fighter with fewer than 3 professional bouts with statistics or under 15 minutes of fight time. Recomputed daily.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Numeric id or slug of the fighter. Stale slugs 308-redirect to the canonical URL. */
+                    idOrSlug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The style profile, or null */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "fighter": {
+                         *           "id": 397,
+                         *           "slug": "islam-makhachev",
+                         *           "name": "Islam Makhachev"
+                         *         },
+                         *         "sport": "mma",
+                         *         "primary_style": "wrestler",
+                         *         "secondary_style": "submission_grappler",
+                         *         "scores": {
+                         *           "striking": 69.2,
+                         *           "clinch": 66.4,
+                         *           "wrestling": 95,
+                         *           "submission": 88
+                         *         },
+                         *         "traits": {
+                         *           "volume": 22.6,
+                         *           "accuracy": 90.6,
+                         *           "power": 61.9,
+                         *           "striking_defense": 85.6,
+                         *           "takedown_defense": 97.1,
+                         *           "control": 96.1,
+                         *           "pace": 30.4,
+                         *           "finishing": 55.6,
+                         *           "durability": 75.7
+                         *         },
+                         *         "division": {
+                         *           "weight_class": "Lightweight",
+                         *           "fighters": 584,
+                         *           "scores": {
+                         *             "striking": 70.1,
+                         *             "clinch": 70.4,
+                         *             "wrestling": 94.3,
+                         *             "submission": 85.5
+                         *           }
+                         *         },
+                         *         "metrics": {
+                         *           "sig_strikes_landed_per_min": 2.27,
+                         *           "sig_strikes_absorbed_per_min": 1.42,
+                         *           "sig_strike_differential_per_min": 0.86,
+                         *           "sig_strike_accuracy": 0.58,
+                         *           "sig_strike_defense": 0.615,
+                         *           "knockdowns_per_15": 0.34,
+                         *           "takedowns_per_15": 3.22,
+                         *           "takedown_accuracy": 0.545,
+                         *           "takedown_defense": 0.913,
+                         *           "submission_attempts_per_15": 0.87,
+                         *           "control_share": 0.51,
+                         *           "controlled_share": 0.071,
+                         *           "pace_per_min": 8.18,
+                         *           "distance_landed_per_min": 1.31,
+                         *           "clinch_landed_per_min": 0.43,
+                         *           "ground_landed_per_min": 0.53,
+                         *           "distance_share": 0.578,
+                         *           "clinch_share": 0.187,
+                         *           "ground_share": 0.235,
+                         *           "head_share": 0.696,
+                         *           "body_share": 0.231,
+                         *           "leg_share": 0.073,
+                         *           "ko_tko_win_rate": 0.158,
+                         *           "submission_win_rate": 0.421,
+                         *           "decision_rate": 0.368,
+                         *           "finish_rate": 0.611,
+                         *           "finished_loss_rate": 0.053
+                         *         },
+                         *         "sample": {
+                         *           "fights": 19,
+                         *           "seconds": 13396,
+                         *           "first_fight_at": "2015-05-23T18:30:00Z",
+                         *           "last_fight_at": "2026-08-15T21:30:00Z",
+                         *           "orgs": [
+                         *             "ufc"
+                         *           ]
+                         *         },
+                         *         "population": {
+                         *           "sport": "mma",
+                         *           "fighters": 3349,
+                         *           "min_fights": 3,
+                         *           "min_seconds": 900
+                         *         },
+                         *         "formula_version": "1",
+                         *         "computed_at": "2026-12-06T17:57:26.732Z"
+                         *       },
+                         *       "meta": {
+                         *         "fighter_id": 397,
+                         *         "note": "UFCalendar style profile: percentiles (0-100) against every fighter in the same sport with enough tracked bouts, computed by UFCalendar from per-bout statistics. Not a promotion's rating. Scores describe how a fighter has fought, not how good they are."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["FighterStyleResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The slug is a retired alias (the event or fighter was renamed). Follow `Location` to the canonical URL; the numeric-id form never redirects. */
+                308: {
+                    headers: {
+                        /** @description Canonical `/v1/...` path. */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fighters/{idOrSlug}/weigh-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Weigh-in history (Hobby+)
+         * @description Every official weigh-in on record for one fighter, newest first: `date`, `event`, `weight_class`, `is_title`, the fighter's `corner`, the weight they made (`weight_lbs`), `limit_lbs`, `allowance_lbs`, `missed_weight`, `over_by_lbs`, and the `opponent` with their own weight and whether they missed. `meta` totals it: `weigh_ins`, `missed`, `heaviest_lbs`, `lightest_lbs`. Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the fighter is looked up.
+         *
+         *     UFC bouts (Contender Series included) from 2000, near-complete from 2006, as published by the promotion; whole pounds before 2012. Cancelled bouts are left out.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Numeric id or slug of the fighter. Stale slugs 308-redirect to the canonical URL. */
+                    idOrSlug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Weigh-ins, newest first */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "fight_id": 62502,
+                         *           "date": "2016-12-31",
+                         *           "event": {
+                         *             "id": 423,
+                         *             "slug": "ufc-207-2016-12-31",
+                         *             "title": "UFC 207: Nunes vs Rousey",
+                         *             "org": "ufc"
+                         *           },
+                         *           "weight_class": "Welterweight",
+                         *           "is_title": false,
+                         *           "status": "completed",
+                         *           "corner": "a",
+                         *           "weight_lbs": 173.5,
+                         *           "limit_lbs": 170,
+                         *           "allowance_lbs": 1,
+                         *           "missed_weight": true,
+                         *           "over_by_lbs": 2.5,
+                         *           "opponent": {
+                         *             "id": 211,
+                         *             "slug": "neil-magny",
+                         *             "name": "Neil Magny",
+                         *             "weight_lbs": 171,
+                         *             "missed_weight": false
+                         *           }
+                         *         }
+                         *       ],
+                         *       "meta": {
+                         *         "fighter_id": 1778,
+                         *         "weigh_ins": 21,
+                         *         "missed": 3,
+                         *         "heaviest_lbs": 188,
+                         *         "lightest_lbs": 170,
+                         *         "note": "Official weigh-in weights as published by the promotion, in pounds. UFC cards (Contender Series included) from 2000, near-complete from 2006; whole pounds before 2012. missed_weight applies the one-pound allowance to non-title bouts (tournament finals included) and none to a championship bout; it is null when the bout has no upper limit on record."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["FighterWeighInsResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The slug is a retired alias (the event or fighter was renamed). Follow `Location` to the canonical URL; the numeric-id form never redirects. */
+                308: {
+                    headers: {
+                        /** @description Canonical `/v1/...` path. */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10610,7 +11302,7 @@ export interface paths {
         put?: never;
         /**
          * Register a webhook endpoint
-         * @description Pro+. Deliveries stop while the account is below Pro (a cancelled plan falls to the free plan); an endpoint keeps the event list it was created with, so to add a newer kind such as `roster.changed`, delete it and register it again. Body: `{"url": "https://...", "events": ["event.announced", "fight.result", "card.changed", "event.completed", "odds.moved", "roster.changed"]}`. Subscribe to `event.announced` and you do not need to poll `/v1/events` to discover new cards — it fires once, within a minute of a card first landing in our data, and carries the same event object the list endpoint returns. `fight.result` fires once per bout within a minute of the result, as `revision` 1, and again as the next revision (`corrected: true`, with the `previous` result) whenever the winner, method, round, time or status is corrected in the 72 h after it — upsert on `fight_id` and keep the highest `revision`. `odds.moved` fires when the UFCalendar consensus line on an upcoming bout moves at least 5 implied-probability points on corner a, or the favourite flips, measured against the last line we delivered for that bout (its opening line before the first delivery), so a slow drift arrives once, not per refresh: `data` is `{fight_id, event, fighter_a, fighter_b, odds: {consensus, opening, movement, updated_at}, previous, delta_points_a, direction, favourite_flipped, moved_at}`. Information only, not betting advice. `roster.changed` fires once per confirmed roster move of a promotion that publishes its roster (UFC): a signing, a departure (no longer listed on the roster), a retirement or a return, as published by the promotion; `data` is the `/v1/rosters/{org}/moves` row (`{id, fighter, org, kind, from_status, to_status, observed_at, previous_checked_at, backfilled}`). A move whose athlete reaches the API roster only later (a signing before the debut booking) is delivered when they do, within 30 days, with its original window; moves reconstructed from archives are never delivered. The response contains the signing `secret` ONCE. Every delivery body is `{"id", "type", "data", "sent_at"}` (`WebhookDelivery` schema) — `id` is stable across retries, so deduplicate on it. Deliveries carry `X-UFCalendar-Signature: t=<unix>,v1=<hmac>` where the HMAC-SHA256 input is `"<t>.<rawBody>"`. **Verify the timestamp too**: reject anything where `|now - t|` exceeds 300 seconds, otherwise a captured delivery can be replayed at you forever with a valid HMAC. Delivery is at-least-once — expect a retry roughly every 60s until your endpoint returns 2xx. Endpoints auto-disable after 20 consecutive failures, and you may hold at most 3 active endpoints (409 `endpoint_limit`). Latency: results are dispatched within ~1 minute of the result being recorded. `event.announced` only fires for cards that have not started yet, and `fight.result` / `event.completed` only for cards that started in the last 7 days, so archive backfills never reach you as new-card or new-result noise. `card.changed` is filtered the same way: a change whose before and after read identically (a venue row re-minted for the same arena, a source dropping a sub-time it never knew) is never delivered, and when a source flip-flops a value we deliver the move and its undo once, not the twentieth repeat. Deliveries are free — they never count against your monthly request quota, only the calls you make to manage endpoints do.
+         * @description Pro+. Deliveries stop while the account is below Pro (a cancelled plan falls to the free plan); an endpoint keeps the event list it was created with, so to add a newer kind such as `roster.changed`, delete it and register it again. Body: `{"url": "https://...", "events": ["event.announced", "fight.result", "card.changed", "event.completed", "odds.moved", "roster.changed", "event.started", "fight.started", "round.started", "round.ended", "fight.ended", "fight.stats_ready"]}`. Subscribe to `event.announced` and you do not need to poll `/v1/events` to discover new cards — it fires once, within a minute of a card first landing in our data, and carries the same event object the list endpoint returns. `fight.result` fires once per bout within a minute of the result, as `revision` 1, and again as the next revision (`corrected: true`, with the `previous` result) whenever the winner, method, round, time or status is corrected in the 72 h after it — upsert on `fight_id` and keep the highest `revision`. `odds.moved` fires when the UFCalendar consensus line on an upcoming bout moves at least 5 implied-probability points on corner a, or the favourite flips, measured against the last line we delivered for that bout (its opening line before the first delivery), so a slow drift arrives once, not per refresh: `data` is `{fight_id, event, fighter_a, fighter_b, odds: {consensus, opening, movement, updated_at}, previous, delta_points_a, direction, favourite_flipped, moved_at}`. Information only, not betting advice. `roster.changed` fires once per confirmed roster move of a promotion that publishes its roster (UFC): a signing, a departure (no longer listed on the roster), a retirement or a return, as published by the promotion; `data` is the `/v1/rosters/{org}/moves` row (`{id, fighter, org, kind, from_status, to_status, observed_at, previous_checked_at, backfilled}`). A move whose athlete reaches the API roster only later (a signing before the debut booking) is delivered when they do, within 30 days, with its original window; moves reconstructed from archives are never delivered. **Round-level live events** (UFC cards, Dana White's Contender Series included) are pushed within seconds of the in-arena log, not on the one-minute schedule: `event.started` at the first bell of the card (`{event, first_fight_id, occurred_at}`); `fight.started` when round 1 begins (`{fight_id, event, fighter_a, fighter_b, weight_class, scheduled_rounds, round_length_sec, occurred_at}`); `round.started` for every round (`round`, `scheduled_rounds`, `round_length_sec`); `round.ended` with `round`, the `time` and `elapsed_sec` it ended at, `ended_early` (true when the round was stopped before the horn — a finish) and `stats`: the round's unofficial totals per corner (`a` / `b`: knockdowns, significant and total strikes landed / attempted, takedowns landed / attempted, submission attempts, reversals, `control_time_sec`; null when not yet available); `fight.ended` when the bout is over, with `round`, `time`, `went_the_distance` and `unofficial_result` — the in-arena call (`winner`, `winner_fighter_id`, `winner_corner`, `method`: `ko_tko`, `submission` or `decision`), sent as soon as it is announced, or null when the bout ended without one yet (a decision being read: the verdict then arrives as `fight.result`). Every round-level body carries `occurred_at` (when it happened in the arena) and `unofficial: true`: these are in-fight observations, the official verdict is always `fight.result` and the settled numbers are on `/v1/fights/{id}`. They are retried for a few minutes at most — a round event that could not be delivered within 15 minutes is dropped, never sent late. `fight.stats_ready` fires once per bout, for every promotion with statistics, when a settled bout's totals have landed for both corners: `{fight_id, event, fighter_a, fighter_b, has_rounds, rounds, completed_at}` — fetch `/v1/fights/{id}/stats` and `/v1/fights/{id}/rounds`. The response contains the signing `secret` ONCE. Every delivery body is `{"id", "type", "data", "sent_at"}` (`WebhookDelivery` schema) — `id` is stable across retries, so deduplicate on it. Deliveries carry `X-UFCalendar-Signature: t=<unix>,v1=<hmac>` where the HMAC-SHA256 input is `"<t>.<rawBody>"`. **Verify the timestamp too**: reject anything where `|now - t|` exceeds 300 seconds, otherwise a captured delivery can be replayed at you forever with a valid HMAC. Delivery is at-least-once — expect a retry roughly every 60s until your endpoint returns 2xx (round-level live events: up to two retries within minutes, ordered by `occurred_at`, not by arrival). Endpoints auto-disable after 20 consecutive failures, and you may hold at most 3 active endpoints (409 `endpoint_limit`). Latency: results are dispatched within ~1 minute of the result being recorded. `event.announced` only fires for cards that have not started yet, and `fight.result` / `event.completed` only for cards that started in the last 7 days, so archive backfills never reach you as new-card or new-result noise. `card.changed` is filtered the same way: a change whose before and after read identically (a venue row re-minted for the same arena, a source dropping a sub-time it never knew) is never delivered, and when a source flip-flops a value we deliver the move and its undo once, not the twentieth repeat. Deliveries are free — they never count against your monthly request quota, only the calls you make to manage endpoints do.
          */
         post: {
             parameters: {
@@ -11111,7 +11803,7 @@ export interface components {
          * @description Webhook event types.
          * @enum {string}
          */
-        WebhookKind: "event.announced" | "event.completed" | "fight.result" | "card.changed" | "odds.moved" | "roster.changed";
+        WebhookKind: "event.announced" | "event.completed" | "fight.result" | "card.changed" | "odds.moved" | "roster.changed" | "event.started" | "fight.started" | "round.started" | "round.ended" | "fight.ended" | "fight.stats_ready";
         /**
          * @description What a card-change entry describes.
          * @enum {string}
@@ -13728,12 +14420,201 @@ export interface components {
             /** @constant */
             ok: true;
         };
+        /** @description One corner's unofficial totals for one round, as the in-arena feed had them when the round ended. */
+        LiveRoundTotals: {
+            knockdowns: number | null;
+            sig_strikes_landed: number | null;
+            sig_strikes_attempted: number | null;
+            total_strikes_landed: number | null;
+            total_strikes_attempted: number | null;
+            takedowns_landed: number | null;
+            takedowns_attempted: number | null;
+            submission_attempts: number | null;
+            reversals: number | null;
+            control_time_sec: number | null;
+        };
+        /** @description The in-arena call, before the official result is recorded. */
+        LiveUnofficialResult: {
+            /** @description The winner's name; null when the call names nobody on this bout. */
+            winner: string | null;
+            winner_fighter_id: number | null;
+            winner_corner: components["schemas"]["Corner"] | null;
+            /** @description `ko_tko`, `submission` or `decision` as announced in the arena. */
+            method: string | null;
+        };
+        /** @description The `data` of a round-level webhook (`fight.started`, `round.started`, `round.ended`, `fight.ended`). Which optional fields are present depends on the kind. Unofficial until the bout settles on `/v1/fights/{id}`. */
+        LiveWebhookEvent: {
+            fight_id: number;
+            event: components["schemas"]["WebhookEventRef"];
+            fighter_a: components["schemas"]["WebhookCorner"];
+            fighter_b: components["schemas"]["WebhookCorner"];
+            /** @description `fight.started` only. */
+            weight_class?: string | null;
+            /** @description `round.started`, `round.ended`, `fight.ended`: the round it concerns (the last round fought, for `fight.ended`). */
+            round?: number | null;
+            scheduled_rounds?: number | null;
+            /** @description `fight.started` and `round.started`. */
+            round_length_sec?: number | null;
+            /** @description `round.ended` / `fight.ended`: the round clock it ended at, `m:ss` elapsed. */
+            time?: string | null;
+            /** @description The same clock in seconds. */
+            elapsed_sec?: number | null;
+            /** @description `round.ended`: true when the round was stopped before the horn. */
+            ended_early?: boolean;
+            /** @description `round.ended`: the round's unofficial totals per corner; null when not available yet. */
+            stats?: {
+                a: components["schemas"]["LiveRoundTotals"] | null;
+                b: components["schemas"]["LiveRoundTotals"] | null;
+            } | null;
+            /** @description `fight.ended`: true when the last scheduled round ran to the horn. */
+            went_the_distance?: boolean;
+            /** @description `fight.ended`: null when the bout ended with no call announced yet (a decision being read). */
+            unofficial_result?: components["schemas"]["LiveUnofficialResult"] | null;
+            /**
+             * Format: date-time
+             * @description When it happened in the arena.
+             */
+            occurred_at: string;
+            /** @constant */
+            unofficial: true;
+        };
+        WebhookEventRef: {
+            id: number;
+            slug: string;
+            title: string;
+            org: string;
+        };
+        WebhookCorner: {
+            id: number | null;
+            name: string | null;
+        };
+        WeighInCorner: {
+            corner: components["schemas"]["Corner"];
+            fighter: {
+                id: number | null;
+                slug: string | null;
+                name: string | null;
+            };
+            /** @description The weight the fighter made at the official weigh-in, in pounds. Null when none is on record for this corner. */
+            weight_lbs: number | null;
+            /** @description The limit they had to make: the agreed catchweight, else the top of the division. Null when the bout has no upper limit on record. */
+            limit_lbs: number | null;
+            /** @description Pounds allowed over `limit_lbs`: 1 for a non-title bout, 0 for a title bout. */
+            allowance_lbs: number | null;
+            /** @description true when the weight is over `limit_lbs` + `allowance_lbs`. Null when there is no limit to judge against. */
+            missed_weight: boolean | null;
+            /** @description How far over the heaviest passing weight (`limit_lbs` + `allowance_lbs`); 0 when the fighter made weight. */
+            over_by_lbs: number | null;
+        };
+        /** @description One bout's official weigh-in. */
+        FightWeighIn: {
+            fight_id: number;
+            /** @description Position on the card. */
+            ordering: number | null;
+            card_section: string | null;
+            weight_class: string | null;
+            is_title: boolean;
+            /** @description The bout's status. */
+            status: string | null;
+            /** @description The agreed catchweight, when the bout was made at one. */
+            catchweight_lbs: number | null;
+            /** @description Both corners, `a` then `b`. */
+            fighters: components["schemas"]["WeighInCorner"][];
+        };
+        /** @description One of a fighter's official weigh-ins. */
+        FighterWeighIn: {
+            fight_id: number;
+            date: string | null;
+            event: components["schemas"]["WebhookEventRef"];
+            weight_class: string | null;
+            is_title: boolean;
+            status: string | null;
+            corner: components["schemas"]["Corner"];
+            weight_lbs: number;
+            limit_lbs: number | null;
+            allowance_lbs: number;
+            missed_weight: boolean | null;
+            over_by_lbs: number | null;
+            opponent: {
+                id: number | null;
+                slug: string | null;
+                name: string | null;
+                weight_lbs: number | null;
+                missed_weight: boolean | null;
+            };
+        };
+        /**
+         * @description The style a profile reads as.
+         * @enum {string}
+         */
+        StyleName: "striker" | "clinch_fighter" | "wrestler" | "submission_grappler" | "all_rounder";
+        /** @description The four style percentiles. A score whose inputs the fighter's promotions do not publish is null. */
+        StyleScores: {
+            /** @description 0–100 percentile. */
+            striking: number | null;
+            clinch: number | null;
+            wrestling: number | null;
+            submission: number | null;
+        };
+        /** @description How a fighter fights, as population percentiles. UFCalendar's own calculation from per-bout statistics. */
+        FighterStyle: {
+            fighter: {
+                id: number;
+                slug: string;
+                name: string;
+            };
+            sport: components["schemas"]["Sport"];
+            primary_style: components["schemas"]["StyleName"];
+            secondary_style: components["schemas"]["StyleName"] | null;
+            scores: components["schemas"]["StyleScores"];
+            /** @description Trait percentiles (0–100): `volume`, `accuracy`, `power`, `striking_defense`, `takedown_defense`, `control`, `pace`, `finishing`, `durability`. */
+            traits: {
+                [key: string]: number | null;
+            };
+            /** @description The four scores against the fighter's own weight class; null when the division has fewer than 30 profiled fighters. */
+            division: {
+                weight_class: string;
+                /** @description Profiled fighters in the division. */
+                fighters: number;
+                scores: components["schemas"]["StyleScores"];
+            } | null;
+            /** @description The raw career rates behind the percentiles: per-minute and per-15-minute rates, accuracies, shares (0–1). */
+            metrics: {
+                [key: string]: number | null;
+            };
+            sample: {
+                /** @description Professional bouts with statistics. */
+                fights: number;
+                /** @description Fight time behind the rates. */
+                seconds: number;
+                /** Format: date-time */
+                first_fight_at: string | null;
+                /** Format: date-time */
+                last_fight_at: string | null;
+                /** @description Promotion slugs the bouts were fought in. */
+                orgs: string[];
+            } & {
+                [key: string]: unknown;
+            };
+            population: ({
+                sport: string;
+                /** @description Fighters ranked against. */
+                fighters: number;
+                min_fights: number;
+                min_seconds: number;
+            } & {
+                [key: string]: unknown;
+            }) | null;
+            formula_version: string;
+            /** Format: date-time */
+            computed_at: string | null;
+        };
         /** @description The JSON body of a webhook delivery (POSTed to your endpoint, signed). */
         WebhookDelivery: {
             /** @description Delivery id (stable across retries — deduplicate on it). */
             id: string;
             type: components["schemas"]["WebhookKind"];
-            /** @description `event.announced` / `event.completed`: `{event}` (the list-shape event); `fight.result`: the bout with `event`, `result`, `revision` and `corrected` — `revision` 1 is the first delivery; if the winner, method, round, time or status changes within 72 h of the result, the bout is re-sent as the next revision with `corrected: true` and the `previous` result it replaces (upsert on `fight_id`, keep the highest `revision`); `card.changed`: `{event, change}`; `odds.moved`: `{fight_id, event, fighter_a, fighter_b, odds: {consensus, opening, movement, updated_at}, previous, delta_points_a, direction, favourite_flipped, moved_at}` (UFCalendar consensus line, information only, not betting advice); `roster.changed`: one `RosterMove` (`{id, fighter, org, kind, from_status, to_status, observed_at, previous_checked_at, backfilled}`), as published by the promotion. */
+            /** @description `event.announced` / `event.completed`: `{event}` (the list-shape event); `fight.result`: the bout with `event`, `result`, `revision` and `corrected` — `revision` 1 is the first delivery; if the winner, method, round, time or status changes within 72 h of the result, the bout is re-sent as the next revision with `corrected: true` and the `previous` result it replaces (upsert on `fight_id`, keep the highest `revision`); `card.changed`: `{event, change}`; `odds.moved`: `{fight_id, event, fighter_a, fighter_b, odds: {consensus, opening, movement, updated_at}, previous, delta_points_a, direction, favourite_flipped, moved_at}` (UFCalendar consensus line, information only, not betting advice); `roster.changed`: one `RosterMove` (`{id, fighter, org, kind, from_status, to_status, observed_at, previous_checked_at, backfilled}`), as published by the promotion; `event.started`: `{event, first_fight_id, occurred_at, unofficial}`; `fight.started` / `round.started` / `round.ended` / `fight.ended`: one `LiveWebhookEvent` (the bout with `event`, both corners, and the kind's own fields — see that schema), pushed within seconds on UFC cards and unofficial until the bout settles; `fight.stats_ready`: `{fight_id, event, fighter_a, fighter_b, has_rounds, rounds, completed_at}`. */
             data: {
                 [key: string]: unknown;
             };
@@ -14161,6 +15042,61 @@ export interface components {
             meta: {
                 /** @description true when the career exceeds 500 rated bouts (the OLDEST are dropped). */
                 truncated: boolean;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        /** @description Bouts with a weigh-in on record, in card order. */
+        EventWeighInsResponse: {
+            data: components["schemas"]["FightWeighIn"][];
+            meta: {
+                event: {
+                    id: number;
+                    slug: string;
+                    title: string;
+                    org: string;
+                    /** Format: date-time */
+                    starts_at: string | null;
+                };
+                /** @description Fighters with a weight on record. */
+                weighed: number;
+                /** @description Fighters who missed weight. */
+                missed: number;
+                note: string;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        /** @description `data` is null (and `meta.note` says why) when no weight is on record. */
+        FightWeighInsResponse: {
+            data: components["schemas"]["FightWeighIn"] | null;
+            meta: {
+                event: components["schemas"]["WebhookEventRef"];
+                note: string;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        /** @description Newest first. */
+        FighterWeighInsResponse: {
+            data: components["schemas"]["FighterWeighIn"][];
+            meta: {
+                fighter_id: number;
+                weigh_ins: number;
+                missed: number;
+                heaviest_lbs: number | null;
+                lightest_lbs: number | null;
+                note: string;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        /** @description `data` is null (and `meta.note` says why) under 3 bouts with statistics or 15 minutes of fight time. */
+        FighterStyleResponse: {
+            data: components["schemas"]["FighterStyle"] | null;
+            meta: {
+                fighter_id: number;
+                note: string;
                 /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
                 ignored_params?: string[];
             };
