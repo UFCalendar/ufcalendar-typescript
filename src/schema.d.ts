@@ -455,6 +455,7 @@ export interface paths {
                          *               "method_normalized": "ko_tko",
                          *               "finish_detail": null,
                          *               "finish_position": null,
+                         *               "finish_target": null,
                          *               "round": 4,
                          *               "time": "5:00",
                          *               "time_seconds": 300,
@@ -2325,6 +2326,7 @@ export interface paths {
                          *             "method_normalized": "ko_tko",
                          *             "finish_detail": null,
                          *             "finish_position": null,
+                         *             "finish_target": null,
                          *             "round": 4,
                          *             "time": "5:00",
                          *             "time_seconds": 300,
@@ -2444,7 +2446,7 @@ export interface paths {
         };
         /**
          * One bout
-         * @description Bout with corners (`FighterRef` with `country_code`), `sport` (bout override, else the org sport), `weight_class` + `division_slug`, result (raw `method` plus `method_normalized` / `finish_detail` / `finish_position` / `round` / `time` / `time_seconds` / referee) and bonus flags, plus a compact `event`. `include=odds` adds `odds`: the current UFCalendar consensus line (`OddsPair`), or `null` when the bout is unpriced — information only, not betting advice; opening, closing and movement are on `/v1/fights/{id}/odds`.
+         * @description Bout with corners (`FighterRef` with `country_code`), `sport` (bout override, else the org sport), `weight_class` + `division_slug`, result (raw `method` plus `method_normalized` / `finish_detail` / `finish_position` / `finish_target` / `round` / `time` / `time_seconds` / referee) and bonus flags, plus a compact `event`. `include=odds` adds `odds`: the current UFCalendar consensus line (`OddsPair`), or `null` when the bout is unpriced — information only, not betting advice; opening, closing and movement are on `/v1/fights/{id}/odds`.
          */
         get: {
             parameters: {
@@ -2513,6 +2515,7 @@ export interface paths {
                          *           "method_normalized": "decision_split",
                          *           "finish_detail": "Split",
                          *           "finish_position": null,
+                         *           "finish_target": null,
                          *           "round": 3,
                          *           "time": "5:00",
                          *           "time_seconds": 300,
@@ -4685,6 +4688,7 @@ export interface paths {
                          *             "method_normalized": "decision_split",
                          *             "finish_detail": "Split",
                          *             "finish_position": null,
+                         *             "finish_target": null,
                          *             "round": 3,
                          *             "time": "5:00",
                          *             "time_seconds": 300,
@@ -5728,6 +5732,7 @@ export interface paths {
                          *             "method_normalized": "ko_tko",
                          *             "finish_detail": null,
                          *             "finish_position": null,
+                         *             "finish_target": null,
                          *             "round": 1,
                          *             "time": "2:59",
                          *             "time_seconds": 179,
@@ -12048,6 +12053,11 @@ export interface components {
             finish_detail: string | null;
             /** @description Where a finish happened, when the source recorded it: `distance`, `clinch`, `ground`, `mount`, `back control`, `side control`, `half guard`, `bottom guard`, `bottom half guard`, `front headlock`, `crucifix`, `north-south`, `standing`, `after drop to guard` / `after drop to half guard` / `after drop to ground`. Null on a decision and when unrecorded. */
             finish_position: string | null;
+            /**
+             * @description Where the strikes that ended a knockout landed: `head`, `body` or `leg` — on `ko_tko` results only, when the official record names it ("Punches to Head On Ground" → `head`, "Kick to Body At Distance" → `body`, "Leg Kicks" → `leg`). Null on a submission, decision or disqualification, on a stoppage with no strike target (a slam, an injury, a doctor's or corner stoppage) and when the record does not say. UFC knockouts carry it from 1994 (about 9 in 10); other promotions rarely record it.
+             * @enum {string|null}
+             */
+            finish_target: "head" | "body" | "leg" | null;
             round: number | null;
             /** @description `m:ss` into the round. */
             time: string | null;

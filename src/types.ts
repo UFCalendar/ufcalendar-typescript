@@ -286,6 +286,9 @@ export interface FightResult {
   finish_detail: string | null;
   /** Where a finish happened when recorded ("bottom guard", "mount", "distance"). */
   finish_position: string | null;
+  /** Where the strikes that ended a knockout landed, when the record names
+   * it; null on submissions, decisions and stoppages with no strike target. */
+  finish_target: 'head' | 'body' | 'leg' | null;
   round: number | null;
   /** "m:ss" as the source printed it. */
   time: string | null;
