@@ -429,6 +429,7 @@ export interface paths {
                          *             "sport": "mma",
                          *             "weight_class": "Lightweight",
                          *             "division_slug": "lightweight",
+                         *             "tournament": null,
                          *             "is_title": true,
                          *             "is_main": true,
                          *             "scheduled_rounds": 5,
@@ -2300,6 +2301,7 @@ export interface paths {
                          *           "sport": "mma",
                          *           "weight_class": "Lightweight",
                          *           "division_slug": "lightweight",
+                         *           "tournament": null,
                          *           "is_title": true,
                          *           "is_main": true,
                          *           "scheduled_rounds": 5,
@@ -2489,6 +2491,7 @@ export interface paths {
                          *         "sport": "mma",
                          *         "weight_class": "Featherweight",
                          *         "division_slug": "featherweight",
+                         *         "tournament": null,
                          *         "is_title": false,
                          *         "is_main": false,
                          *         "scheduled_rounds": 3,
@@ -4662,6 +4665,7 @@ export interface paths {
                          *           "sport": "mma",
                          *           "weight_class": "Women's Flyweight",
                          *           "division_slug": "womens-flyweight",
+                         *           "tournament": null,
                          *           "is_title": false,
                          *           "is_main": false,
                          *           "scheduled_rounds": 3,
@@ -5706,6 +5710,7 @@ export interface paths {
                          *           "sport": "mma",
                          *           "weight_class": "Heavyweight",
                          *           "division_slug": "heavyweight",
+                         *           "tournament": null,
                          *           "is_title": false,
                          *           "is_main": false,
                          *           "scheduled_rounds": 3,
@@ -11923,6 +11928,7 @@ export interface components {
             fighter_a: components["schemas"]["HeadlineCorner"] | null;
             fighter_b: components["schemas"]["HeadlineCorner"] | null;
             weight_class: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             winner_fighter_id: number | null;
             /** @description Source spelling; null until the bout is settled. */
@@ -12079,6 +12085,9 @@ export interface components {
             weight_class: string | null;
             /** @description Slug twin in the rankings vocabulary (`womens-strawweight`, `catchweight`); null when the text matches no division. */
             division_slug: string | null;
+            /** @description The tournament this bout is the final of (`The Ultimate Fighter Brazil 1`, `Road to UFC 4`, `Ultimate Japan`); null on every other bout. `weight_class` holds the division only. */
+            tournament: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             is_main: boolean;
             scheduled_rounds: number | null;
@@ -12108,6 +12117,9 @@ export interface components {
             weight_class: string | null;
             /** @description Slug twin in the rankings vocabulary (`womens-strawweight`, `catchweight`); null when the text matches no division. */
             division_slug: string | null;
+            /** @description The tournament this bout is the final of (`The Ultimate Fighter Brazil 1`, `Road to UFC 4`, `Ultimate Japan`); null on every other bout. `weight_class` holds the division only. */
+            tournament: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             is_main: boolean;
             scheduled_rounds: number | null;
@@ -12379,6 +12391,9 @@ export interface components {
             weight_class: string | null;
             /** @description Slug twin in the rankings vocabulary (`womens-strawweight`, `catchweight`); null when the text matches no division. */
             division_slug: string | null;
+            /** @description The tournament this bout is the final of (`The Ultimate Fighter Brazil 1`, `Road to UFC 4`, `Ultimate Japan`); null on every other bout. `weight_class` holds the division only. */
+            tournament: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             is_main: boolean;
             scheduled_rounds: number | null;
@@ -12736,6 +12751,7 @@ export interface components {
             round: number | null;
             time: string | null;
             weight_class: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             sport: components["schemas"]["Sport"];
             /** @constant */
@@ -12930,6 +12946,7 @@ export interface components {
                 starts_at: string;
             };
             weight_class: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             is_main: boolean;
             opponent: {
@@ -13001,6 +13018,7 @@ export interface components {
                     starts_at: string | null;
                 };
                 weight_class: string | null;
+                /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
                 is_title: boolean;
                 /** @description Stored corner order — not necessarily `a`. */
                 fighter_a_id: number;
@@ -13909,6 +13927,7 @@ export interface components {
             ordering: number | null;
             card_section: components["schemas"]["CardSection"] | null;
             weight_class: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             is_main: boolean;
             fighter_a: components["schemas"]["StorylineCorner"];
@@ -14527,6 +14546,7 @@ export interface components {
             ordering: number | null;
             card_section: string | null;
             weight_class: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             /** @description The bout's status. */
             status: string | null;
@@ -14541,6 +14561,7 @@ export interface components {
             date: string | null;
             event: components["schemas"]["WebhookEventRef"];
             weight_class: string | null;
+            /** @description The promotion billed the bout as a title bout: a championship (undisputed or interim) or a tournament final, such as The Ultimate Fighter or Road to UFC finals, which the promotion records as tournament title bouts. A tournament final carries its tournament in `tournament`, so a championship bout is `is_title` with `tournament` null. False on a bout that lost its title status at the scale. */
             is_title: boolean;
             status: string | null;
             corner: components["schemas"]["Corner"];
