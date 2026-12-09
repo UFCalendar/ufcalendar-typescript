@@ -735,6 +735,10 @@ export interface PowerIndex {
 }
 
 export interface Fighter extends FighterSummary {
+  /** Other spellings of the name that refer to this fighter (`Alatengheili`
+   *  for Heili Alateng), for matching other data sets; `name` is never
+   *  repeated. `[]` when none. */
+  aliases: string[];
   height_inches: number | null;
   weight_lbs: number | null;
   reach_inches: number | null;
@@ -1750,8 +1754,11 @@ export interface WeighInCorner {
   /** The weight the fighter made at the official weigh-in. null when none is
    *  on record for this corner. */
   weight_lbs: number | null;
-  /** The limit they had to make: the agreed catchweight, else the top of the
-   *  division. null when the bout has no upper limit on record. */
+  /** The limit they had to make when they stepped on the scale: the agreed
+   *  catchweight, else the top of the division. A fighter whose miss got the
+   *  bout rebooked at a catchweight or in a heavier division keeps the limit
+   *  the bout was contracted at, so the miss still counts. null when the bout
+   *  has no upper limit on record. */
   limit_lbs: number | null;
   /** Pounds allowed over `limit_lbs`: 1 for a non-title bout, 0 for a title bout. */
   allowance_lbs: number | null;

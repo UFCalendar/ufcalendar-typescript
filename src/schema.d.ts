@@ -1683,9 +1683,9 @@ export interface paths {
         };
         /**
          * Official weigh-ins for one card (Hobby+)
-         * @description The official weigh-in result of every bout on a card, in card order: each bout with `weight_class`, `is_title`, any agreed `catchweight_lbs`, and both corners (`fighters[]`, `corner` `a` / `b`) with the weight the fighter made (`weight_lbs`), the limit they had to make (`limit_lbs`: the catchweight when one was agreed, else the top of the division), the allowance on top of it (`allowance_lbs`: 1 for a non-title bout, 0 for a championship bout; a tournament final such as The Ultimate Fighter or Road to UFC is weighed with the allowance), whether they missed (`missed_weight`) and by how much (`over_by_lbs`, measured from the heaviest weight that would have passed: 173.5 at welterweight is 2.5 over 171). Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the event is looked up.
+         * @description The official weigh-in result of every bout on a card, in card order: each bout with `weight_class`, `is_title`, any agreed `catchweight_lbs`, and both corners (`fighters[]`, `corner` `a` / `b`) with the weight the fighter made (`weight_lbs`), the limit they had to make when they stepped on the scale (`limit_lbs`: the agreed catchweight, else the top of the division — and when a bout was rebooked at a catchweight or in a heavier division BECAUSE a fighter missed, that fighter keeps the limit the bout was contracted at, so the miss counts: Khamzat Chimaev's 178.5 at UFC 279 is 7.5 over 171 although the bout went ahead at 180), the allowance on top of it (`allowance_lbs`: 1 for a non-title bout, 0 for a championship bout; a tournament final such as The Ultimate Fighter or Road to UFC is weighed with the allowance), whether they missed (`missed_weight`) and by how much (`over_by_lbs`, measured from the heaviest weight that would have passed: 173.5 at welterweight is 2.5 over 171). Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the event is looked up.
          *
-         *     Weights are the official results as the promotion published them, in pounds: UFC cards (Dana White's Contender Series included) from 2000, near-complete from 2006, in whole pounds before 2012. They appear once the promotion publishes them, which can be as late as the day of the card (we check every 10 minutes in the 30 hours before a card). Only bouts with a weight on record are listed; a corner with none carries nulls. `missed_weight` is null when the bout has no upper limit on record (an open-ended class). `meta.weighed` / `meta.missed` count fighters.
+         *     Weights are the official results as the promotion published them, in pounds (the promotion usually rounds to the half pound, so a commission sheet in tenths can differ by up to 0.4; a reading the official record shows to be wrong — two corners swapped, a first attempt printed instead of the re-weigh — is corrected): UFC cards (Dana White's Contender Series included) from 2000, near-complete from 2006, in whole pounds before 2012. They appear once the promotion publishes them, which can be as late as the day of the card (we check every 10 minutes in the 30 hours before a card). Only bouts with a weight on record are listed; a corner with none carries nulls. `missed_weight` is null when the bout has no upper limit on record (an open-ended class). `meta.weighed` / `meta.missed` count fighters.
          */
         get: {
             parameters: {
@@ -6047,6 +6047,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Name fragment, accent-insensitive; also matches the nickname and the known alternate spellings in a profile's `aliases`. */
                     q?: string;
                     /** @description Launch org slug: `ufc`, `pfl`, `oktagon`, `bkfc`, `rizin` or `ksw`. Staged orgs 400 until promoted. */
                     org?: "ufc" | "pfl" | "oktagon" | "bkfc" | "rizin" | "ksw";
@@ -6195,7 +6196,7 @@ export interface paths {
         };
         /**
          * Fighter profile
-         * @description Bio, records, stats, UFCalendar Power Index summary, and CC-licensed images with attribution metadata (displaying the credit is a license requirement). **Read `records` and `stats`** (added 2026-09-24): `records` is a map keyed by a clean name — `pro_mma` (the career MMA record), `amateur_mma`, `pro_kickboxing`, …, and the org slug for a record INSIDE one promotion (`ufc`, `one`, `bkfc`) — each `{ value, source, scope }`; `stats` is ONE per-minute panel (SLpM, striking accuracy/defense, SApM, takedown average/accuracy/defense, submission average), always ONE sport (the fighter's headline sport: the `pro-mma` panel over MMA bouts in every promotion; `pro-knuckle` for a bare-knuckle fighter, `pro-muay-thai` / `pro-kickboxing` for a ONE striker; sports are never averaged together), with `basis: { bouts, orgs, source, scope }` stating exactly which bouts it averages over (e.g. 7 UFC bouts, or 18 MMA bouts across UFC + Oktagon); `null` when no real panel exists. `career_stats` is the raw per-source row list these are built from and stays unchanged for existing integrations.
+         * @description Bio (with `aliases`: other spellings of the name that refer to this fighter, for matching other data sets), records, stats, UFCalendar Power Index summary, and CC-licensed images with attribution metadata (displaying the credit is a license requirement). **Read `records` and `stats`** (added 2026-09-24): `records` is a map keyed by a clean name — `pro_mma` (the career MMA record), `amateur_mma`, `pro_kickboxing`, …, and the org slug for a record INSIDE one promotion (`ufc`, `one`, `bkfc`) — each `{ value, source, scope }`; `stats` is ONE per-minute panel (SLpM, striking accuracy/defense, SApM, takedown average/accuracy/defense, submission average), always ONE sport (the fighter's headline sport: the `pro-mma` panel over MMA bouts in every promotion; `pro-knuckle` for a bare-knuckle fighter, `pro-muay-thai` / `pro-kickboxing` for a ONE striker; sports are never averaged together), with `basis: { bouts, orgs, source, scope }` stating exactly which bouts it averages over (e.g. 7 UFC bouts, or 18 MMA bouts across UFC + Oktagon); `null` when no real panel exists. `career_stats` is the raw per-source row list these are built from and stays unchanged for existing integrations.
          *
          *     `roster` is the promotion's own published roster status (see `GET /v1/fighters`): `[{ org, status, since, checked_at }]`, `[]` when the fighter is on no published roster.
          *
@@ -6250,6 +6251,7 @@ export interface paths {
                          *         "nationality": "Brazil",
                          *         "country_code": "BR",
                          *         "second_nationality": null,
+                         *         "aliases": [],
                          *         "height_inches": 70,
                          *         "weight_lbs": 155,
                          *         "reach_inches": 74,
@@ -12854,6 +12856,8 @@ export interface components {
             dob: string | null;
             team: string | null;
             birthplace: string | null;
+            /** @description Other spellings of the name that refer to this fighter (e.g. `Alatengheili` for Heili Alateng, `Xiong Jingnan` for Xiong Jing Nan), for matching against other data sets; `name` is never repeated. `[]` when none. `GET /v1/fighters?q=` matches them too. */
+            aliases: string[];
             /** @description The promotion's own published roster status; `[]` when none. */
             roster: components["schemas"]["RosterEntry"][];
             /** @description Keyed `pro_mma`, `amateur_mma`, `pro_kickboxing`, … and the org slug (`ufc`, `one`, `bkfc`) for in-promotion records. */
@@ -14507,7 +14511,7 @@ export interface components {
             };
             /** @description The weight the fighter made at the official weigh-in, in pounds. Null when none is on record for this corner. */
             weight_lbs: number | null;
-            /** @description The limit they had to make: the agreed catchweight, else the top of the division. Null when the bout has no upper limit on record. */
+            /** @description The limit they had to make when they stepped on the scale: the agreed catchweight, else the top of the division. A fighter whose miss got the bout rebooked at a catchweight or in a heavier division keeps the limit the bout was contracted at, so the miss still counts. Null when the bout has no upper limit on record. */
             limit_lbs: number | null;
             /** @description Pounds allowed over `limit_lbs`: 1 for a non-title bout, 0 for a title bout. */
             allowance_lbs: number | null;

@@ -879,7 +879,7 @@ describe('webhook event kinds', () => {
     ]);
     assert.deepEqual([...LIVE_WEBHOOK_EVENTS], ['event.started', 'fight.started', 'round.started', 'round.ended', 'fight.ended']);
     for (const k of LIVE_WEBHOOK_EVENTS) assert.ok((WEBHOOK_EVENTS as readonly string[]).includes(k));
-    assert.equal(VERSION, '0.13.2');
+    assert.equal(VERSION, '0.13.3');
   });
 
   it('createWebhookEndpoint posts the round-level kinds as given', async () => {
