@@ -30,6 +30,11 @@ import type {
   FightTimeline,
   FighterDiscipline,
   FighterPositions,
+  FighterDna,
+  DnaComparison,
+  DnaDate,
+  DnaLeader,
+  DnaSkill,
   FighterStyle,
   FighterWeighIn,
   FightWeighIn,
@@ -1018,6 +1023,56 @@ export class FightAPI {
    */
   fighterStyle(idOrSlug: string | number): Promise<FighterStyle | null> {
     return this.get<FighterStyle | null>(`fighters/${encodeURIComponent(String(idOrSlug))}/style`);
+  }
+
+  /**
+   * Fight DNA: 15 skills today and at the peak of the career (Hobby plans and
+   * up; the free plan throws `FightAPIError` 403 `tier_required`). `now` and
+   * `peak` hold the same skills at two dates, 0–100 on one scale for every
+   * MMA promotion and division (50 = the average UFC fighter with three or
+   * more UFC bouts). `peak_years` is the best stretch (null when `at_peak`),
+   * `biggest_drop` the skill that fell the most since, `archetype` the type
+   * of fighter, `traits` up to three standout skills and `division_rank` the
+   * place in the division per skill.
+   *
+   * UFCalendar's own estimate from fight statistics, results and background:
+   * not a promotion's rating and not a prediction. `lastMeta.reliability` says
+   * how well statistics measure each skill. Resolves `null` (with
+   * `lastMeta.note`) for a fighter without enough recorded bouts.
+   */
+  fighterDna(idOrSlug: string | number): Promise<FighterDna | null> {
+    return this.get<FighterDna | null>(`fighters/${encodeURIComponent(String(idOrSlug))}/dna`);
+  }
+
+  /**
+   * Two fighters' Fight DNA side by side, prime vs prime by default (Hobby
+   * plans and up). `a_at` / `b_at` are `peak` or `now`; one fighter against
+   * their own prime is the same slug twice with two dates. Resolves `null` when
+   * one of the two has no Fight DNA (`lastMeta.missing` names them). It
+   * compares skill, not size, and is not a prediction.
+   */
+  compareDna(
+    a: string | number,
+    b: string | number,
+    opts: { a_at?: DnaDate; b_at?: DnaDate } = {},
+  ): Promise<DnaComparison | null> {
+    return this.get<DnaComparison | null>('dna/compare', { a: String(a), b: String(b), ...opts } as Query);
+  }
+
+  /**
+   * The best at one Fight DNA skill (Hobby plans and up). `by: 'now'`
+   * (default) ranks today's scores, `'peak'` every fighter's best stretch,
+   * `'drop'` the points lost since the peak. Narrow with `division` (slug),
+   * `org` (an MMA promotion fought in), `population` (active by default,
+   * except for `peak`) and `min_bouts` (default 5).
+   */
+  dnaLeaders(
+    skill: DnaSkill,
+    opts: {
+      by?: DnaDate | 'drop'; division?: string; org?: string; population?: 'active' | 'all'; min_bouts?: number; limit?: number;
+    } = {},
+  ): Promise<DnaLeader[]> {
+    return this.get<DnaLeader[]>('dna/leaders', { skill, ...opts } as Query);
   }
 
   /**

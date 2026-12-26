@@ -7655,6 +7655,797 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/fighters/{idOrSlug}/dna": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fight DNA: 15 skills today and at the peak of the career (Hobby+)
+         * @description What a fighter is made of, at two dates. `now` is today (for a career that ended: how it ended) and `peak` is the best stretch of it (`peak_years`); a fighter still at that best has `at_peak` true and the same scores in both. Every score is 0–100 on one scale for every MMA promotion and division: 50 is the average UFC fighter with three or more UFC bouts. The skills: `power`, `boxing`, `kicks`, `accuracy`, `striking_defense`, `output`, `takedowns`, `takedown_defense`, `top_control`, `submissions`, `ground_defense`, `chin`, `cardio`, `speed`, `strength`. `biggest_drop` names the skill that fell the most since the peak. `archetype` is the type of fighter (`submission_ace`, `pressure_wrestler`, `grappling_specialist`, `knockout_artist`, `volume_striker`, `striking_technician`, `complete_fighter`), `traits` are up to three standout skills (`one_shot_power`, `takedown_machine`, `iron_chin` …) and `division_rank` is the place in the division for every skill; `describes` says which of the two dates those three are about. Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`, answered before the fighter is looked up.
+         *
+         *     Fight DNA is UFCalendar's own estimate from fight statistics, results and background (record, grappling and striking pedigree, reach, age), recomputed twice a day. It is not a promotion's rating and not a prediction. It uses statistics alone, so it can differ from the Fight DNA shown on ufcalendar.com. `meta.reliability` says how well statistics measure each skill (`high`, `medium`, `low`): wrestling and grappling best, `speed` and `strength` least. `data` is null, with a note, for a fighter without enough recorded bouts (two with statistics, or one and four bouts in all) and for bare-knuckle boxers.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Numeric id or slug of the fighter. Stale slugs 308-redirect to the canonical URL. */
+                    idOrSlug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Fight DNA, or null */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "fighter": {
+                         *           "id": 2033,
+                         *           "slug": "conor-mcgregor",
+                         *           "name": "Conor McGregor"
+                         *         },
+                         *         "division": "Welterweight",
+                         *         "active": true,
+                         *         "bouts": 15,
+                         *         "last_fight_year": 2026,
+                         *         "now": {
+                         *           "power": 86,
+                         *           "boxing": 86,
+                         *           "kicks": 61,
+                         *           "accuracy": 71,
+                         *           "striking_defense": 50,
+                         *           "output": 73,
+                         *           "takedowns": 29,
+                         *           "takedown_defense": 57,
+                         *           "top_control": 47,
+                         *           "submissions": 28,
+                         *           "ground_defense": 53,
+                         *           "chin": 72,
+                         *           "cardio": 72,
+                         *           "speed": 70,
+                         *           "strength": 69
+                         *         },
+                         *         "peak": {
+                         *           "power": 94,
+                         *           "boxing": 96,
+                         *           "kicks": 68,
+                         *           "accuracy": 82,
+                         *           "striking_defense": 61,
+                         *           "output": 85,
+                         *           "takedowns": 39,
+                         *           "takedown_defense": 65,
+                         *           "top_control": 55,
+                         *           "submissions": 37,
+                         *           "ground_defense": 59,
+                         *           "chin": 85,
+                         *           "cardio": 86,
+                         *           "speed": 80,
+                         *           "strength": 77
+                         *         },
+                         *         "at_peak": false,
+                         *         "peak_years": {
+                         *           "from": 2015,
+                         *           "to": 2016
+                         *         },
+                         *         "biggest_drop": {
+                         *           "skill": "cardio",
+                         *           "points": 14
+                         *         },
+                         *         "describes": "now",
+                         *         "archetype": "striking_technician",
+                         *         "traits": [
+                         *           {
+                         *             "key": "one_shot_power",
+                         *             "skill": "power",
+                         *             "score": 86,
+                         *             "best_in_division": false,
+                         *             "top_pct": 1
+                         *           },
+                         *           {
+                         *             "key": "high_output",
+                         *             "skill": "output",
+                         *             "score": 73,
+                         *             "best_in_division": false,
+                         *             "top_pct": 3
+                         *           },
+                         *           {
+                         *             "key": "iron_chin",
+                         *             "skill": "chin",
+                         *             "score": 72,
+                         *             "best_in_division": false,
+                         *             "top_pct": 4
+                         *           }
+                         *         ],
+                         *         "division_rank": {
+                         *           "fighters": 793,
+                         *           "skills": {
+                         *             "power": {
+                         *               "rank": 4,
+                         *               "top_pct": 1
+                         *             },
+                         *             "boxing": {
+                         *               "rank": 2,
+                         *               "top_pct": 1
+                         *             },
+                         *             "kicks": {
+                         *               "rank": 70,
+                         *               "top_pct": 9
+                         *             },
+                         *             "accuracy": {
+                         *               "rank": 6,
+                         *               "top_pct": 1
+                         *             },
+                         *             "striking_defense": {
+                         *               "rank": 248,
+                         *               "top_pct": 32
+                         *             },
+                         *             "output": {
+                         *               "rank": 21,
+                         *               "top_pct": 3
+                         *             },
+                         *             "takedowns": {
+                         *               "rank": 751,
+                         *               "top_pct": 95
+                         *             },
+                         *             "takedown_defense": {
+                         *               "rank": 87,
+                         *               "top_pct": 11
+                         *             },
+                         *             "top_control": {
+                         *               "rank": 259,
+                         *               "top_pct": 33
+                         *             },
+                         *             "submissions": {
+                         *               "rank": 660,
+                         *               "top_pct": 84
+                         *             },
+                         *             "ground_defense": {
+                         *               "rank": 148,
+                         *               "top_pct": 19
+                         *             },
+                         *             "chin": {
+                         *               "rank": 31,
+                         *               "top_pct": 4
+                         *             },
+                         *             "cardio": {
+                         *               "rank": 32,
+                         *               "top_pct": 5
+                         *             },
+                         *             "speed": {
+                         *               "rank": 27,
+                         *               "top_pct": 4
+                         *             },
+                         *             "strength": {
+                         *               "rank": 29,
+                         *               "top_pct": 4
+                         *             }
+                         *           }
+                         *         },
+                         *         "model_version": "dna-stats-1.0",
+                         *         "updated_at": "2026-12-26T20:03:55.376Z"
+                         *       },
+                         *       "meta": {
+                         *         "fighter_id": 2033,
+                         *         "reliability": {
+                         *           "power": "high",
+                         *           "boxing": "medium",
+                         *           "kicks": "medium",
+                         *           "accuracy": "high",
+                         *           "striking_defense": "medium",
+                         *           "output": "high",
+                         *           "takedowns": "high",
+                         *           "takedown_defense": "high",
+                         *           "top_control": "high",
+                         *           "submissions": "high",
+                         *           "ground_defense": "high",
+                         *           "chin": "medium",
+                         *           "cardio": "medium",
+                         *           "speed": "low",
+                         *           "strength": "low"
+                         *         },
+                         *         "note": "UFCalendar Fight DNA: our own estimate from fight statistics, results and background, on one 0-100 scale for every MMA promotion (50 = the average UFC fighter with three or more UFC bouts). Not a promotion's rating and not a prediction. It uses statistics alone, so it can differ from the Fight DNA shown on ufcalendar.com."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["FighterDnaResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The slug is a retired alias (the event or fighter was renamed). Follow `Location` to the canonical URL; the numeric-id form never redirects. */
+                308: {
+                    headers: {
+                        /** @description Canonical `/v1/...` path. */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dna/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fight DNA side by side: prime vs prime, or prime vs today (Hobby+)
+         * @description Two fighters skill by skill, each at the date you pick: `a_at` and `b_at` are `peak` (the default) or `now`. Khabib Nurmagomedov at the peak against Islam Makhachev today is `?a=khabib-nurmagomedov&b=islam-makhachev&b_at=now`; a fighter against their own prime is the same slug twice with two dates. `skills` lists the 15 skills with both scores, who has the `edge` (`even` within `meta.even_within` points) and `by` how much; `edges` counts them. A renamed slug is followed and named in `meta.resolved`. When one of the two has no Fight DNA, `data` is null and `meta.missing` names them. Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`.
+         *
+         *     Every score is 0–100 on one scale for every MMA promotion and division: 50 is the average UFC fighter with three or more UFC bouts. It compares skill, not size, so fighters of any division can be put side by side. It is not a prediction: for a booked bout see `/v1/compare` and `/v1/predictions/upcoming`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description First fighter: slug (preferred) or numeric id. */
+                    a: string;
+                    /** @description Second fighter: slug (preferred) or numeric id. */
+                    b: string;
+                    /** @description Which date to read `a` at. */
+                    a_at?: "peak" | "now";
+                    /** @description Which date to read `b` at. */
+                    b_at?: "peak" | "now";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Side by side, or null */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "a": {
+                         *           "fighter": {
+                         *             "id": 1966,
+                         *             "slug": "khabib-nurmagomedov",
+                         *             "name": "Khabib Nurmagomedov"
+                         *           },
+                         *           "division": "Lightweight",
+                         *           "at": "peak",
+                         *           "peak_years": {
+                         *             "from": 2013,
+                         *             "to": 2020
+                         *           },
+                         *           "at_peak": false,
+                         *           "scores": {
+                         *             "power": 55,
+                         *             "boxing": 65,
+                         *             "kicks": 44,
+                         *             "accuracy": 59,
+                         *             "striking_defense": 73,
+                         *             "output": 63,
+                         *             "takedowns": 96,
+                         *             "takedown_defense": 84,
+                         *             "top_control": 94,
+                         *             "submissions": 83,
+                         *             "ground_defense": 96,
+                         *             "chin": 91,
+                         *             "cardio": 86,
+                         *             "speed": 74,
+                         *             "strength": 87
+                         *           }
+                         *         },
+                         *         "b": {
+                         *           "fighter": {
+                         *             "id": 397,
+                         *             "slug": "islam-makhachev",
+                         *             "name": "Islam Makhachev"
+                         *           },
+                         *           "division": "Welterweight",
+                         *           "at": "peak",
+                         *           "peak_years": null,
+                         *           "at_peak": true,
+                         *           "scores": {
+                         *             "power": 69,
+                         *             "boxing": 58,
+                         *             "kicks": 52,
+                         *             "accuracy": 65,
+                         *             "striking_defense": 93,
+                         *             "output": 36,
+                         *             "takedowns": 90,
+                         *             "takedown_defense": 84,
+                         *             "top_control": 91,
+                         *             "submissions": 84,
+                         *             "ground_defense": 94,
+                         *             "chin": 64,
+                         *             "cardio": 62,
+                         *             "speed": 88,
+                         *             "strength": 94
+                         *           }
+                         *         },
+                         *         "skills": [
+                         *           {
+                         *             "skill": "power",
+                         *             "a": 55,
+                         *             "b": 69,
+                         *             "edge": "b",
+                         *             "by": 14
+                         *           },
+                         *           {
+                         *             "skill": "boxing",
+                         *             "a": 65,
+                         *             "b": 58,
+                         *             "edge": "a",
+                         *             "by": 7
+                         *           },
+                         *           {
+                         *             "skill": "kicks",
+                         *             "a": 44,
+                         *             "b": 52,
+                         *             "edge": "b",
+                         *             "by": 8
+                         *           },
+                         *           {
+                         *             "skill": "accuracy",
+                         *             "a": 59,
+                         *             "b": 65,
+                         *             "edge": "b",
+                         *             "by": 6
+                         *           },
+                         *           {
+                         *             "skill": "striking_defense",
+                         *             "a": 73,
+                         *             "b": 93,
+                         *             "edge": "b",
+                         *             "by": 20
+                         *           },
+                         *           {
+                         *             "skill": "output",
+                         *             "a": 63,
+                         *             "b": 36,
+                         *             "edge": "a",
+                         *             "by": 27
+                         *           },
+                         *           {
+                         *             "skill": "takedowns",
+                         *             "a": 96,
+                         *             "b": 90,
+                         *             "edge": "a",
+                         *             "by": 6
+                         *           },
+                         *           {
+                         *             "skill": "takedown_defense",
+                         *             "a": 84,
+                         *             "b": 84,
+                         *             "edge": "even",
+                         *             "by": 0
+                         *           },
+                         *           {
+                         *             "skill": "top_control",
+                         *             "a": 94,
+                         *             "b": 91,
+                         *             "edge": "a",
+                         *             "by": 3
+                         *           },
+                         *           {
+                         *             "skill": "submissions",
+                         *             "a": 83,
+                         *             "b": 84,
+                         *             "edge": "even",
+                         *             "by": 1
+                         *           },
+                         *           {
+                         *             "skill": "ground_defense",
+                         *             "a": 96,
+                         *             "b": 94,
+                         *             "edge": "even",
+                         *             "by": 2
+                         *           },
+                         *           {
+                         *             "skill": "chin",
+                         *             "a": 91,
+                         *             "b": 64,
+                         *             "edge": "a",
+                         *             "by": 27
+                         *           },
+                         *           {
+                         *             "skill": "cardio",
+                         *             "a": 86,
+                         *             "b": 62,
+                         *             "edge": "a",
+                         *             "by": 24
+                         *           },
+                         *           {
+                         *             "skill": "speed",
+                         *             "a": 74,
+                         *             "b": 88,
+                         *             "edge": "b",
+                         *             "by": 14
+                         *           },
+                         *           {
+                         *             "skill": "strength",
+                         *             "a": 87,
+                         *             "b": 94,
+                         *             "edge": "b",
+                         *             "by": 7
+                         *           }
+                         *         ],
+                         *         "edges": {
+                         *           "a": 6,
+                         *           "b": 6,
+                         *           "even": 3
+                         *         }
+                         *       },
+                         *       "meta": {
+                         *         "even_within": 2,
+                         *         "reliability": {
+                         *           "power": "high",
+                         *           "boxing": "medium",
+                         *           "kicks": "medium",
+                         *           "accuracy": "high",
+                         *           "striking_defense": "medium",
+                         *           "output": "high",
+                         *           "takedowns": "high",
+                         *           "takedown_defense": "high",
+                         *           "top_control": "high",
+                         *           "submissions": "high",
+                         *           "ground_defense": "high",
+                         *           "chin": "medium",
+                         *           "cardio": "medium",
+                         *           "speed": "low",
+                         *           "strength": "low"
+                         *         },
+                         *         "note": "UFCalendar Fight DNA: our own estimate from fight statistics, results and background, on one 0-100 scale for every MMA promotion (50 = the average UFC fighter with three or more UFC bouts). Not a promotion's rating and not a prediction. It uses statistics alone, so it can differ from the Fight DNA shown on ufcalendar.com. Scores compare skill, not size: fighters from different divisions sit on the same scale."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["DnaCompareResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input (`invalid_query`). `a` and `b` are both required, and must differ in fighter or date. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dna/leaders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fight DNA board: the best at one skill, now, at their peak, or who lost the most (Hobby+)
+         * @description One ranked board for one skill. `by=now` (the default) ranks today's scores, `by=peak` everybody's best stretch, `by=drop` the biggest fall from the peak to today. Narrow it with `division` and `org` (a promotion the fighter has fought in). `population` is `active` by default for `now` and `drop` (fought or booked within two years) and `all` for `peak`; `min_bouts` (default 5) keeps out fighters with a thin record. Every row carries both scores, so a peak board can show today beside it. Requires a Hobby, Pro or Business plan: the free plan gets 403 `tier_required`.
+         *
+         *     Fight DNA is UFCalendar's own estimate from fight statistics, results and background (record, grappling and striking pedigree, reach, age), recomputed twice a day. It is not a promotion's rating and not a prediction. It uses statistics alone, so it can differ from the Fight DNA shown on ufcalendar.com. `meta.reliability` says how well statistics measure each skill (`high`, `medium`, `low`): wrestling and grappling best, `speed` and `strength` least. MMA promotions only (`bkfc` answers 400 `unsupported_org`).
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The skill to rank on. */
+                    skill: "power" | "boxing" | "kicks" | "accuracy" | "striking_defense" | "output" | "takedowns" | "takedown_defense" | "top_control" | "submissions" | "ground_defense" | "chin" | "cardio" | "speed" | "strength";
+                    /** @description Today's score, the peak score, or the points lost since the peak. */
+                    by?: "now" | "peak" | "drop";
+                    /** @description One weight class. */
+                    division?: "strawweight" | "flyweight" | "bantamweight" | "featherweight" | "lightweight" | "welterweight" | "super-welterweight" | "middleweight" | "light-heavyweight" | "cruiserweight" | "heavyweight" | "super-heavyweight" | "womens-strawweight" | "womens-flyweight" | "womens-bantamweight" | "womens-featherweight" | "atomweight" | "ironweight";
+                    /** @description Fighters with a completed bout in this promotion. */
+                    org?: "ufc" | "pfl" | "oktagon" | "rizin" | "ksw";
+                    /** @description Default `active` for `now` and `drop`, `all` for `peak`. */
+                    population?: "active" | "all";
+                    /** @description Fewest MMA bouts the scores are read from. */
+                    min_bouts?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The board, best first */
+                200: {
+                    headers: {
+                        /** @description Weak validator over the body, e.g. `W/"GKrimLo826WBqG27jbNFsW2ZHmA"`. Send it back as `If-None-Match` to get a 304. */
+                        ETag?: string;
+                        /** @description Always `private, no-cache`. */
+                        "Cache-Control"?: string;
+                        /** @description Monthly request quota of the plan. */
+                        "X-RateLimit-Limit"?: number;
+                        /** @description Requests left this month. */
+                        "X-RateLimit-Remaining"?: number;
+                        /** @description Unix seconds of the monthly reset. */
+                        "X-RateLimit-Reset"?: number;
+                        /** @description Quote it to support; the same id is in every error body. */
+                        "x-request-id"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "rank": 1,
+                         *           "fighter": {
+                         *             "id": 1084,
+                         *             "slug": "francis-ngannou",
+                         *             "name": "Francis Ngannou"
+                         *           },
+                         *           "division": "Heavyweight",
+                         *           "active": false,
+                         *           "bouts": 15,
+                         *           "last_fight_year": 2024,
+                         *           "archetype": "knockout_artist",
+                         *           "now": 97,
+                         *           "peak": 98,
+                         *           "drop": 1,
+                         *           "peak_years": {
+                         *             "from": 2020,
+                         *             "to": 2021
+                         *           }
+                         *         },
+                         *         {
+                         *           "rank": 2,
+                         *           "fighter": {
+                         *             "id": 434,
+                         *             "slug": "uros-medic",
+                         *             "name": "Uros Medic"
+                         *           },
+                         *           "division": "Welterweight",
+                         *           "active": true,
+                         *           "bouts": 13,
+                         *           "last_fight_year": 2026,
+                         *           "archetype": "knockout_artist",
+                         *           "now": 96,
+                         *           "peak": 96,
+                         *           "drop": 0,
+                         *           "peak_years": null
+                         *         }
+                         *       ],
+                         *       "meta": {
+                         *         "skill": "power",
+                         *         "by": "peak",
+                         *         "division": null,
+                         *         "org": null,
+                         *         "population": "all",
+                         *         "min_bouts": 5,
+                         *         "total": 2479,
+                         *         "reliability": "high",
+                         *         "note": "UFCalendar Fight DNA: our own estimate from fight statistics, results and background, on one 0-100 scale for every MMA promotion (50 = the average UFC fighter with three or more UFC bouts). Not a promotion's rating and not a prediction. It uses statistics alone, so it can differ from the Fight DNA shown on ufcalendar.com."
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["DnaLeadersResponse"];
+                    };
+                };
+                /** @description Not Modified — `If-None-Match` matched the current weak `ETag`. Empty body. */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid input (`invalid_skill`, `invalid_query`, `invalid_division`, `invalid_org`, `unsupported_org`, `invalid_population`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Missing/invalid API key (`unauthorized`). */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Requires a Hobby plan or higher (`tier_required`): the free plan does not include this data set. Answered before anything is looked up. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Not found (`not_found`; staged-org data 404s until the org is promoted). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rate limited (`rate_limited`) or monthly quota reached (`quota_exceeded`). Honor `Retry-After`. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Something broke on our side (`internal_error`). It has been logged under the `request_id`. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/fighters/{idOrSlug}/weigh-ins": {
         parameters: {
             query?: never;
@@ -11765,7 +12556,7 @@ export interface components {
          * @description Every `error.code` the API emits.
          * @enum {string}
          */
-        ErrorCode: "unauthorized" | "subscription_required" | "tier_required" | "direct_plan_required" | "rate_limited" | "quota_exceeded" | "not_found" | "invalid_org" | "unsupported_org" | "invalid_status" | "invalid_date" | "invalid_order" | "invalid_query" | "invalid_url" | "invalid_events" | "invalid_json" | "invalid_id" | "invalid_cursor" | "endpoint_limit" | "invalid_include" | "invalid_boolean" | "invalid_country" | "invalid_kind" | "invalid_method" | "invalid_division" | "invalid_view" | "invalid_series" | "invalid_locale" | "invalid_metric" | "invalid_population" | "invalid_scope" | "invalid_filter" | "filter_required" | "page_depth_exceeded" | "internal_error";
+        ErrorCode: "unauthorized" | "subscription_required" | "tier_required" | "direct_plan_required" | "rate_limited" | "quota_exceeded" | "not_found" | "invalid_org" | "unsupported_org" | "invalid_status" | "invalid_date" | "invalid_order" | "invalid_query" | "invalid_url" | "invalid_events" | "invalid_json" | "invalid_id" | "invalid_cursor" | "endpoint_limit" | "invalid_include" | "invalid_boolean" | "invalid_country" | "invalid_kind" | "invalid_method" | "invalid_division" | "invalid_view" | "invalid_series" | "invalid_locale" | "invalid_metric" | "invalid_population" | "invalid_scope" | "invalid_skill" | "invalid_filter" | "filter_required" | "page_depth_exceeded" | "internal_error";
         /**
          * @description Event lifecycle. `postponed` is stored and filterable.
          * @enum {string}
@@ -14644,6 +15435,197 @@ export interface components {
             /** Format: date-time */
             computed_at: string | null;
         };
+        /**
+         * @description One of the 15 Fight DNA skills.
+         * @enum {string}
+         */
+        DnaSkill: "power" | "boxing" | "kicks" | "accuracy" | "striking_defense" | "output" | "takedowns" | "takedown_defense" | "top_control" | "submissions" | "ground_defense" | "chin" | "cardio" | "speed" | "strength";
+        /** @description The 15 skills, 0–100 on one scale for every MMA promotion and division: 50 = the average UFC fighter with three or more UFC bouts. */
+        DnaScores: {
+            power: number;
+            boxing: number;
+            kicks: number;
+            accuracy: number;
+            striking_defense: number;
+            output: number;
+            takedowns: number;
+            takedown_defense: number;
+            top_control: number;
+            submissions: number;
+            ground_defense: number;
+            chin: number;
+            cardio: number;
+            speed: number;
+            strength: number;
+        };
+        /**
+         * @description How well statistics alone measure the skill.
+         * @enum {string}
+         */
+        DnaReliability: "high" | "medium" | "low";
+        /** @description Per skill, how well statistics alone measure it. */
+        DnaReliabilityMap: {
+            power: components["schemas"]["DnaReliability"];
+            boxing: components["schemas"]["DnaReliability"];
+            kicks: components["schemas"]["DnaReliability"];
+            accuracy: components["schemas"]["DnaReliability"];
+            striking_defense: components["schemas"]["DnaReliability"];
+            output: components["schemas"]["DnaReliability"];
+            takedowns: components["schemas"]["DnaReliability"];
+            takedown_defense: components["schemas"]["DnaReliability"];
+            top_control: components["schemas"]["DnaReliability"];
+            submissions: components["schemas"]["DnaReliability"];
+            ground_defense: components["schemas"]["DnaReliability"];
+            chin: components["schemas"]["DnaReliability"];
+            cardio: components["schemas"]["DnaReliability"];
+            speed: components["schemas"]["DnaReliability"];
+            strength: components["schemas"]["DnaReliability"];
+        };
+        /** @description The years of the career's best stretch; null when the peak is now. */
+        DnaPeakYears: {
+            from: number;
+            to: number;
+        } | null;
+        DnaFighterRef: {
+            id: number;
+            slug: string;
+            name: string;
+        };
+        /** @description Fight DNA: 15 skills today and at the peak of the career. UFCalendar's own estimate from fight statistics, results and background. */
+        FighterDna: {
+            fighter: components["schemas"]["DnaFighterRef"];
+            /** @description The division of the latest bout, as the promotion prints it. */
+            division: string | null;
+            /** @description Fought, or is booked, within the last two years. */
+            active: boolean;
+            /** @description MMA bouts the scores are read from. */
+            bouts: number;
+            last_fight_year: number;
+            now: components["schemas"]["DnaScores"];
+            peak: components["schemas"]["DnaScores"];
+            /** @description True when the best stretch is the current one: `now` and `peak` are then the same scores. */
+            at_peak: boolean;
+            peak_years: components["schemas"]["DnaPeakYears"];
+            /** @description The skill that fell the most since the peak, when it fell by 5 points or more. */
+            biggest_drop: {
+                skill: components["schemas"]["DnaSkill"];
+                /** @description Points lost since the peak. */
+                points: number;
+            } | null;
+            /**
+             * @description Which of the two dates `archetype`, `traits` and `division_rank` describe: `now` for an active fighter, `peak` for a finished career.
+             * @enum {string}
+             */
+            describes: "now" | "peak";
+            /**
+             * @description The type of fighter, read from the balance of the fighter's own skills. It does not say how good they are.
+             * @enum {string}
+             */
+            archetype: "submission_ace" | "pressure_wrestler" | "grappling_specialist" | "knockout_artist" | "volume_striker" | "striking_technician" | "complete_fighter";
+            /** @description Up to three standout skills: a score of 72 or more and a place in the top 10% of the division. */
+            traits: {
+                /**
+                 * @description The trait.
+                 * @enum {string}
+                 */
+                key: "one_shot_power" | "takedown_machine" | "sub_threat" | "bottomless_tank" | "iron_chin" | "kick_weapon" | "hard_to_hit" | "hard_to_take_down" | "top_pressure" | "sniper" | "high_output" | "escape_artist";
+                skill: components["schemas"]["DnaSkill"];
+                score: number;
+                best_in_division: boolean;
+                /** @description Top N percent of the division. */
+                top_pct: number;
+            }[];
+            /** @description The place in the division for every skill; null when the division is unknown. */
+            division_rank: {
+                /** @description Fighters rated in the division, finished careers at their peak. */
+                fighters: number;
+                skills: {
+                    power: components["schemas"]["DnaRank"];
+                    boxing: components["schemas"]["DnaRank"];
+                    kicks: components["schemas"]["DnaRank"];
+                    accuracy: components["schemas"]["DnaRank"];
+                    striking_defense: components["schemas"]["DnaRank"];
+                    output: components["schemas"]["DnaRank"];
+                    takedowns: components["schemas"]["DnaRank"];
+                    takedown_defense: components["schemas"]["DnaRank"];
+                    top_control: components["schemas"]["DnaRank"];
+                    submissions: components["schemas"]["DnaRank"];
+                    ground_defense: components["schemas"]["DnaRank"];
+                    chin: components["schemas"]["DnaRank"];
+                    cardio: components["schemas"]["DnaRank"];
+                    speed: components["schemas"]["DnaRank"];
+                    strength: components["schemas"]["DnaRank"];
+                };
+            } | null;
+            model_version: string;
+            /**
+             * Format: date-time
+             * @description When this fighter's scores last changed. Everybody is recomputed twice a day.
+             */
+            updated_at: string | null;
+        };
+        DnaRank: {
+            /** @description 1 = best; ties share a rank. */
+            rank: number;
+            /** @description Top N percent. */
+            top_pct: number;
+        };
+        DnaSide: {
+            fighter: components["schemas"]["DnaFighterRef"];
+            division: string | null;
+            /**
+             * @description The date these scores are from.
+             * @enum {string}
+             */
+            at: "now" | "peak";
+            peak_years: components["schemas"]["DnaPeakYears"];
+            at_peak: boolean;
+            scores: components["schemas"]["DnaScores"];
+        };
+        /** @description Two fighters side by side, each at the peak or today. */
+        DnaComparison: {
+            a: components["schemas"]["DnaSide"];
+            b: components["schemas"]["DnaSide"];
+            /** @description The 15 skills in a fixed order. */
+            skills: {
+                skill: components["schemas"]["DnaSkill"];
+                a: number;
+                b: number;
+                /**
+                 * @description `even` when the scores are within `meta.even_within` points.
+                 * @enum {string}
+                 */
+                edge: "a" | "b" | "even";
+                /** @description Points between them. */
+                by: number;
+            }[];
+            /** @description How many of the 15 skills each side leads. */
+            edges: {
+                a: number;
+                b: number;
+                even: number;
+            };
+        };
+        /** @description One row of a Fight DNA board: the fighter and their score in the chosen skill. */
+        DnaLeader: {
+            /** @description Ties share a rank. */
+            rank: number;
+            fighter: components["schemas"]["DnaFighterRef"];
+            division: string | null;
+            active: boolean;
+            bouts: number;
+            last_fight_year: number;
+            /**
+             * @description The type of fighter.
+             * @enum {string}
+             */
+            archetype: "submission_ace" | "pressure_wrestler" | "grappling_specialist" | "knockout_artist" | "volume_striker" | "striking_technician" | "complete_fighter";
+            now: number;
+            peak: number;
+            /** @description `peak` minus `now`. */
+            drop: number;
+            peak_years: components["schemas"]["DnaPeakYears"];
+        };
         /** @description The JSON body of a webhook delivery (POSTed to your endpoint, signed). */
         WebhookDelivery: {
             /** @description Delivery id (stable across retries — deduplicate on it). */
@@ -15107,6 +16089,62 @@ export interface components {
             data: components["schemas"]["FightWeighIn"] | null;
             meta: {
                 event: components["schemas"]["WebhookEventRef"];
+                note: string;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        /** @description `data` is null (and `meta.note` says why) for a fighter without enough recorded bouts. */
+        FighterDnaResponse: {
+            data: components["schemas"]["FighterDna"] | null;
+            meta: {
+                fighter_id: number;
+                reliability?: components["schemas"]["DnaReliabilityMap"];
+                note: string;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        DnaCompareResponse: {
+            data: components["schemas"]["DnaComparison"] | null;
+            meta: {
+                /** @description Renamed slugs that were followed. */
+                resolved?: {
+                    [key: string]: {
+                        requested: string;
+                        slug: string;
+                    };
+                };
+                /** @description Slugs of the fighters without Fight DNA (`data` is then null). */
+                missing?: string[];
+                even_within?: number;
+                reliability?: components["schemas"]["DnaReliabilityMap"];
+                note: string;
+                /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
+                ignored_params?: string[];
+            };
+        };
+        /** @description Best first. */
+        DnaLeadersResponse: {
+            data: components["schemas"]["DnaLeader"][];
+            meta: {
+                skill: components["schemas"]["DnaSkill"];
+                /**
+                 * @description What the board ranks on.
+                 * @enum {string}
+                 */
+                by: "now" | "peak" | "drop";
+                division: string | null;
+                org: string | null;
+                /**
+                 * @description Who is on the board.
+                 * @enum {string}
+                 */
+                population: "active" | "all";
+                min_bouts: number;
+                /** @description Fighters on the whole board. */
+                total: number;
+                reliability: components["schemas"]["DnaReliability"];
                 note: string;
                 /** @description Present only when the request carried query parameters this endpoint does not take — they were ignored. Same list as the `X-UFCalendar-Ignored-Params` header. Sorted, unique. */
                 ignored_params?: string[];

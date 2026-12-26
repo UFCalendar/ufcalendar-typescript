@@ -1812,6 +1812,89 @@ export interface FighterWeighIn {
   };
 }
 
+/* ── Fight DNA (Hobby plans and up) ──────────────────────────────────── */
+
+/** The 15 Fight DNA skills. */
+export type DnaSkill =
+  | 'power' | 'boxing' | 'kicks' | 'accuracy' | 'striking_defense' | 'output'
+  | 'takedowns' | 'takedown_defense' | 'top_control' | 'submissions' | 'ground_defense'
+  | 'chin' | 'cardio' | 'speed' | 'strength';
+/** Today, or the best stretch of the career. */
+export type DnaDate = 'now' | 'peak';
+/** 0–100 on one scale for every MMA promotion and division: 50 = the average
+ *  UFC fighter with three or more UFC bouts. */
+export type DnaScores = Record<DnaSkill, number>;
+export type DnaArchetype =
+  | 'submission_ace' | 'pressure_wrestler' | 'grappling_specialist' | 'knockout_artist'
+  | 'volume_striker' | 'striking_technician' | 'complete_fighter';
+export type DnaTraitKey =
+  | 'one_shot_power' | 'takedown_machine' | 'sub_threat' | 'bottomless_tank' | 'iron_chin' | 'kick_weapon'
+  | 'hard_to_hit' | 'hard_to_take_down' | 'top_pressure' | 'sniper' | 'high_output' | 'escape_artist';
+/** The years of the best stretch; null when the peak is now. */
+export type DnaPeakYears = { from: number; to: number } | null;
+
+/** `GET /v1/fighters/{slug}/dna` — 15 skills today and at the peak of the
+ *  career. UFCalendar's own estimate from fight statistics; not a promotion's
+ *  rating and not a prediction. */
+export interface FighterDna {
+  fighter: { id: number; slug: string; name: string };
+  division: string | null;
+  /** Fought, or is booked, within the last two years. */
+  active: boolean;
+  /** MMA bouts the scores are read from. */
+  bouts: number;
+  last_fight_year: number;
+  now: DnaScores;
+  peak: DnaScores;
+  /** True when the best stretch is the current one (`now` equals `peak`). */
+  at_peak: boolean;
+  peak_years: DnaPeakYears;
+  /** The skill that fell the most since the peak (5 points or more). */
+  biggest_drop: { skill: DnaSkill; points: number } | null;
+  /** Which date `archetype`, `traits` and `division_rank` describe. */
+  describes: DnaDate;
+  archetype: DnaArchetype;
+  traits: { key: DnaTraitKey; skill: DnaSkill; score: number; best_in_division: boolean; top_pct: number }[];
+  division_rank: { fighters: number; skills: Record<DnaSkill, { rank: number; top_pct: number }> } | null;
+  model_version: string;
+  /** When this fighter's scores last changed. */
+  updated_at: string | null;
+}
+
+export interface DnaSide {
+  fighter: { id: number; slug: string; name: string };
+  division: string | null;
+  at: DnaDate;
+  peak_years: DnaPeakYears;
+  at_peak: boolean;
+  scores: DnaScores;
+}
+
+/** `GET /v1/dna/compare` — two fighters skill by skill, each at the peak or today. */
+export interface DnaComparison {
+  a: DnaSide;
+  b: DnaSide;
+  skills: { skill: DnaSkill; a: number; b: number; edge: 'a' | 'b' | 'even'; by: number }[];
+  /** How many of the 15 skills each side leads. */
+  edges: { a: number; b: number; even: number };
+}
+
+/** One row of `GET /v1/dna/leaders`. */
+export interface DnaLeader {
+  rank: number;
+  fighter: { id: number; slug: string; name: string };
+  division: string | null;
+  active: boolean;
+  bouts: number;
+  last_fight_year: number;
+  archetype: DnaArchetype;
+  now: number;
+  peak: number;
+  /** `peak` minus `now`. */
+  drop: number;
+  peak_years: DnaPeakYears;
+}
+
 /* ── fighter style profile (Hobby plans and up) ──────────────────────── */
 
 /** The style a profile reads as. */

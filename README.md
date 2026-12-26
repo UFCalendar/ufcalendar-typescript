@@ -2,7 +2,7 @@
 
 UFC, PFL, OKTAGON, BKFC, RIZIN and KSW events, fight stats, results, rankings history and judges' scorecards from one typed client.
 
-The [MMA Fight Data API by UFCalendar](https://www.ufcalendar.com/developers) (the UFCalendar Fight API) is a REST API for MMA data: **UFC, PFL, OKTAGON, BKFC, RIZIN and KSW** events, full fight cards, results within minutes, per-fight and round-by-round statistics, complete fighter careers, the only **MMA data API with point-in-time UFC rankings history back to 2013**, and the only one serving **judges' scorecards** — every official, every round — plus the **UFCalendar consensus odds line** (current, opening and closing on every plan, line movement on Pro), **official weigh-ins** and **fighter style profiles** on Hobby plans and up and, on Pro and Business, a **live fight-night WebSocket** for UFC cards. This package is a dependency-free `fetch` wrapper over it: one method per endpoint, cursor pagination handled for you, ESM + CJS, Node 18+, browsers and edge runtimes.
+The [MMA Fight Data API by UFCalendar](https://www.ufcalendar.com/developers) (the UFCalendar Fight API) is a REST API for MMA data: **UFC, PFL, OKTAGON, BKFC, RIZIN and KSW** events, full fight cards, results within minutes, per-fight and round-by-round statistics, complete fighter careers, the only **MMA data API with point-in-time UFC rankings history back to 2013**, and the only one serving **judges' scorecards** — every official, every round — plus the **UFCalendar consensus odds line** (current, opening and closing on every plan, line movement on Pro), **official weigh-ins**, **fighter style profiles** and **Fight DNA** (15 skills, prime and today) on Hobby plans and up and, on Pro and Business, a **live fight-night WebSocket** for UFC cards. This package is a dependency-free `fetch` wrapper over it: one method per endpoint, cursor pagination handled for you, ESM + CJS, Node 18+, browsers and edge runtimes.
 
 ```bash
 npm install @ufcalendar/sdk
@@ -80,6 +80,8 @@ List endpoints are **async generators** that follow `meta.pagination.next_cursor
 | `fighterHistory` / `fighterStats` / `fighterRankings` / `fighterPowerIndex` | `GET /v1/fighters/{slug}/…` |
 | `fighterDiscipline(slug)` / `fighterPositions(slug)` | `GET /v1/fighters/{slug}/discipline` / `…/positions` — the confirmed fouls in a fighter's UFC bouts, committed and drawn (eye pokes and low blows from the official in-fight log, plus any other foul confirmed by the athletic commission's point deduction or by the official result; counts by kind, points deducted, every incident), and the career position profile (share of cage time by range, control for and against by position). `null` under 3 tracked bouts. Pro plans and up |
 | `fighterStyle(slug)` | `GET /v1/fighters/{slug}/style` — the fighter style profile: four 0–100 percentile `scores` (`striking`, `clinch`, `wrestling`, `submission`), `primary_style` / `secondary_style` (`striker`, `clinch_fighter`, `wrestler`, `submission_grappler`, `all_rounder`), trait percentiles, the raw career rates behind them (`metrics`), a `division` cut and the `sample` it rests on. UFCalendar's own calculation from per-bout statistics. `null` under 3 bouts with statistics or 15 minutes of fight time. Hobby plans and up |
+| `fighterDna(slug)` | `GET /v1/fighters/{slug}/dna` — Fight DNA: 15 skills (`power`, `boxing`, `kicks`, `accuracy`, `striking_defense`, `output`, `takedowns`, `takedown_defense`, `top_control`, `submissions`, `ground_defense`, `chin`, `cardio`, `speed`, `strength`) today (`now`) and at the peak of the career (`peak`, `peak_years`), 0–100 on one scale for every MMA promotion, plus `archetype`, `traits`, `biggest_drop` and `division_rank`. UFCalendar's own estimate from fight statistics. Hobby plans and up |
+| `compareDna(a, b, { a_at, b_at })` / `dnaLeaders(skill, { by, division, org, population, min_bouts, limit })` | `GET /v1/dna/compare` / `GET /v1/dna/leaders` — two fighters skill by skill, each at the `peak` or `now` (prime vs prime by default); the best at one skill `now`, at the `peak`, or by points lost since (`drop`). Hobby plans and up |
 | `rankings(org, { date })` / `divisionRankings(org, division)` / `champions()` | `GET /v1/rankings/…` / `/v1/champions` (entries carry `movement`, `is_new`, `country_code`; `lastMeta` names the previous/next snapshot) |
 | `roster(org, { status, division })` / `rosterMoves(org, { since, until, kind, fighter })` | `GET /v1/rosters/{org}` / `…/moves` — the UFC roster as published by the promotion (division, since, last bout, next booking; paged), and the confirmed moves: signings, departures (no longer listed on the roster), retirements and returns, each dated by the window it happened in. Pro plans and up |
 | `powerIndex(org, { view, division, days, limit })` / `predictionsUpcoming({ event })` | `GET /v1/power-index/{org}` (`view`: `current` · `movers` · `peaks`) / `/v1/predictions/upcoming` |
@@ -97,7 +99,7 @@ List endpoints are **async generators** that follow `meta.pagination.next_cursor
 | `calendarIcsUrl(org)` | `GET /v1/calendar/{org}.ics` (URL builder — no request) |
 | `get(path, params)` / `getWithMeta(path, params)` | escape hatch for anything new |
 
-Hand-written types cover events, fights, fighters, rankings, scorecards, consensus odds, the fight log, position stats, weigh-ins, style profiles, webhook deliveries and plans; the generated `paths` / `operations` types from the OpenAPI document are exported for everything else.
+Hand-written types cover events, fights, fighters, rankings, scorecards, consensus odds, the fight log, position stats, weigh-ins, style profiles, Fight DNA, webhook deliveries and plans; the generated `paths` / `operations` types from the OpenAPI document are exported for everything else.
 
 ## Consensus odds
 
@@ -188,6 +190,29 @@ never zero.
 Both data sets need a Hobby, Pro or Business plan. On the free plan these throw
 `FightAPIError` 403 `tier_required`. Types: `FightWeighIn`, `WeighInCorner`,
 `FighterWeighIn`, `FighterStyle`, `StyleScores`.
+
+## Fight DNA: prime and today (Hobby and up)
+
+```ts
+const dna = await api.fighterDna('conor-mcgregor');           // null without enough recorded bouts
+console.log(dna?.archetype, dna?.peak_years, dna?.biggest_drop);
+console.log(dna?.peak.boxing, '->', dna?.now.boxing, dna?.division_rank?.skills.boxing);
+
+const prime = await api.compareDna('khabib-nurmagomedov', 'islam-makhachev');                    // prime vs prime
+const today = await api.compareDna('khabib-nurmagomedov', 'islam-makhachev', { b_at: 'now' });   // prime vs today
+console.log(prime?.edges, today?.edges);                    // { a, b, even }
+
+for (const row of await api.dnaLeaders('power', { by: 'peak', division: 'heavyweight', limit: 5 })) {
+  console.log(row.rank, row.fighter.name, row.peak, 'now', row.now);
+}
+```
+
+Fight DNA is UFCalendar's own estimate from fight statistics, results and background
+(record, pedigree, reach, age), recomputed twice a day. 50 is the average UFC fighter with
+three or more UFC bouts, for every promotion and division. It is not a promotion's rating
+and not a prediction, it compares skill rather than size, and it can differ from the
+Fight DNA shown on ufcalendar.com. `api.lastMeta.reliability` says how well statistics measure
+each skill: wrestling and grappling best, `speed` and `strength` least.
 
 ## Webhooks instead of polling (Pro and up)
 

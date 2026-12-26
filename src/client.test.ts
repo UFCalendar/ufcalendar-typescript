@@ -858,7 +858,24 @@ describe('official weigh-ins and style profiles (Hobby and up)', () => {
     assert.match(String(api.lastMeta?.note), /No style profile/);
   });
 
-  it('on the free plan every one of the four throws tier_required, without a retry', async () => {
+  it('Fight DNA: the profile, prime against prime and one board', async () => {
+    const { calls, fetchImpl } = stub([
+      { body: { data: { peak: { kicks: 84 } }, meta: { fighter_id: 1116, reliability: { kicks: 'medium' } } } },
+      { body: { data: null, meta: { fighter_id: 12, note: 'No Fight DNA: it needs' } } },
+      { body: { data: { edges: { a: 9, b: 4, even: 2 } }, meta: {} } },
+      { body: { data: [{ rank: 1, peak: 98 }], meta: { total: 40 } } },
+    ]);
+    const api = new FightAPI({ apiKey: 'k', fetch: fetchImpl });
+    assert.equal((await api.fighterDna('yair-rodriguez'))?.peak.kicks, 84);
+    assert.equal(calls[0]!.url.pathname, '/v1/fighters/yair-rodriguez/dna');
+    assert.equal(await api.fighterDna('new-signing'), null);
+    assert.equal((await api.compareDna('khabib-nurmagomedov', 'islam-makhachev', { b_at: 'now' }))?.edges.a, 9);
+    assert.equal(calls[2]!.url.pathname + calls[2]!.url.search, '/v1/dna/compare?a=khabib-nurmagomedov&b=islam-makhachev&b_at=now');
+    assert.equal((await api.dnaLeaders('power', { by: 'peak', division: 'heavyweight', limit: 5 }))[0]?.peak, 98);
+    assert.equal(calls[3]!.url.pathname + calls[3]!.url.search, '/v1/dna/leaders?skill=power&by=peak&division=heavyweight&limit=5');
+  });
+
+  it('on the free plan every one of them throws tier_required, without a retry', async () => {
     const refusal = { status: 403, body: { error: { code: 'tier_required', message: 'Official weigh-ins need a Hobby plan or higher.', request_id: 'r2' } } };
     const isTier = (e: unknown) => e instanceof FightAPIError && e.code === 'tier_required' && e.status === 403;
     const { calls, fetchImpl } = stub([refusal]);
@@ -867,7 +884,8 @@ describe('official weigh-ins and style profiles (Hobby and up)', () => {
     await assert.rejects(() => api.fightWeighIns(23411), isTier);
     await assert.rejects(() => api.fighterWeighIns('johny-hendricks'), isTier);
     await assert.rejects(() => api.fighterStyle('islam-makhachev'), isTier);
-    assert.equal(calls.length, 4);
+    await assert.rejects(() => api.fighterDna('max-holloway'), isTier);
+    assert.equal(calls.length, 5);
   });
 });
 
@@ -879,7 +897,7 @@ describe('webhook event kinds', () => {
     ]);
     assert.deepEqual([...LIVE_WEBHOOK_EVENTS], ['event.started', 'fight.started', 'round.started', 'round.ended', 'fight.ended']);
     for (const k of LIVE_WEBHOOK_EVENTS) assert.ok((WEBHOOK_EVENTS as readonly string[]).includes(k));
-    assert.equal(VERSION, '0.13.4');
+    assert.equal(VERSION, '0.14.0');
   });
 
   it('createWebhookEndpoint posts the round-level kinds as given', async () => {
